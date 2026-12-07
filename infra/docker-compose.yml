@@ -8,7 +8,11 @@ name: medikart
 
 services:
   mongodb:
-    image: mongo:8.0.32 # same major version as the Atlas cluster (8.0)
+    # Same major version as the Atlas cluster (8.0). On Linux kernels 6.19+ (GitHub runners) MongoDB
+    # 8.0 needs patch 8.0.37 or later: earlier patches refuse to start (SERVER-121912); 8.0.37 is the
+    # first that recognizes Ubuntu kernels carrying the 7.0.14 fix (SERVER-131779). 8.0.38 = newest
+    # official image. The CI and the Testcontainers tests use the same tag (MongoImageVersionTests).
+    image: mongo:8.0.38
     container_name: medikart-mongodb
     command: ['--replSet', 'rs0', '--bind_ip_all']
     ports:

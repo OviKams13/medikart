@@ -10,7 +10,9 @@ import org.testcontainers.utility.DockerImageName;
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfiguration {
 
-    static final DockerImageName MONGO_IMAGE = DockerImageName.parse("mongo:8.0.32");
+    // 8.0.37+ is required on Linux kernels 6.19+ (GitHub runners, SERVER-121912). Same tag in
+    // infra/docker-compose.yml and .github/workflows/ci.yml: checked by MongoImageVersionTests.
+    static final DockerImageName MONGO_IMAGE = DockerImageName.parse("mongo:8.0.38");
 
     @Bean
     @ServiceConnection

@@ -13,15 +13,27 @@ on:
 permissions:
   contents: read
 
-# A new push to the same branch cancels the run that is still going.
+# A new push to a pull request cancels that pull request's run that is still going. Runs for pushes
+# to main are never cancelled: each commit of main gets its own group (its SHA), so every commit of
+# main gets a result. Pull requests are grouped by number, not by `github.ref`: when a pull request
+# is merged before its run starts, GitHub gives that run the ref of main (refs/heads/main), and a
+# group built from `github.ref` then cancelled the run of the merge commit (PR #14, 2026-11-18).
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('push-{0}', github.sha) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# The MongoDB image of the tests: the same tag as infra/docker-compose.yml and the Testcontainers
+# configuration (the backend test MongoImageVersionTests fails if they differ).
+env:
+  MONGO_IMAGE: mongo:8.0.38
 
 jobs:
   backend:
     name: Backend (Maven verify)
-    runs-on: ubuntu-latest
+    # Explicit image rather than ubuntu-latest, which moved to Ubuntu 26.04 from 2026-10-19 without
+    # any change in this file: changing the image is now a decision. Its kernel (7.0, Azure flavour,
+    # with the upstream 7.0.14 fix) is 6.19+, where MongoDB 8.0 needs patch 8.0.37 or later.
+    runs-on: ubuntu-26.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
@@ -30,6 +42,25 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      # Fails within a minute with MongoDB's own message if this runner's kernel refuses the image,
+      # instead of 73 "Failed to load ApplicationContext" errors (first run, PR #14). It also pulls
+      # the image once for Testcontainers, and prints the kernel version for the record.
+      - name: Check that MongoDB starts on this runner
+        run: |
+          uname -r
+          cat /proc/version_signature || true
+          docker run --detach --name mongo-check "$MONGO_IMAGE" --replSet rs0
+          for attempt in $(seq 1 30); do
+            if docker exec mongo-check mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok' > /dev/null 2>&1; then
+              echo "MongoDB $(docker exec mongo-check mongosh --quiet --eval 'db.version()') started."
+              docker rm --force mongo-check > /dev/null
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "MongoDB did not start within 60 s. Its log:"
+          docker logs mongo-check
+          exit 1
       # `verify` = compile + tests + Spotless format check. The tests start MongoDB 8 with
       # Testcontainers; Docker is already installed on GitHub's Ubuntu runners.
       - name: Verify
@@ -38,7 +69,7 @@ jobs:
 
   format:
     name: Format (Prettier)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     env:
       HUSKY: '0'
@@ -54,7 +85,7 @@ jobs:
 
   javascript:
     name: ${{ matrix.workspace }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
