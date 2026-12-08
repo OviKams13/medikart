@@ -64,6 +64,14 @@
       <artifactId>spring-boot-starter-actuator</artifactId>
     </dependency>
 
+    <!-- Login (plan 5.1): Firebase ID tokens are JWTs signed by Google. Spring Security's resource
+         server verifies them with Google's public keys and the Firebase project id: no service
+         account key. Configured at 5.4. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
+    </dependency>
+
     <!-- Database migrations (plan 4.7): Flamingock, Mongock's successor. MongoDB sync driver
          modules, because the Spring Data module does not support Spring Data MongoDB 5 yet. -->
     <dependency>
@@ -100,6 +108,11 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-security-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-security-oauth2-resource-server-test</artifactId>
       <scope>test</scope>
     </dependency>
     <dependency>
