@@ -2,6 +2,7 @@ import { formatTime } from '@medikart/shared';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useApiErrorMessage, useAppConfig, useNow } from '../api';
+import { getFirebaseProjectId } from '../auth';
 import {
   AppText,
   Avatar,
@@ -31,7 +32,7 @@ const TYPE_SAMPLES = [
  * Development gallery (4.19): shows the theme and every base component so they can be checked
  * on a device. Since 4.21 it is a route of the root stack, registered in development builds only
  * and opened from the dev menu. Since 4.23 it also shows the `GET /app-config` result and the
- * measured clock offset.
+ * measured clock offset. Since 5.2 it shows the Firebase project the build is connected to.
  */
 export function DevGallery() {
   const theme = useTheme();
@@ -43,6 +44,8 @@ export function DevGallery() {
   const apiErrorMessage = useApiErrorMessage();
   const now = useNow();
   const clockOffsetMs = useAppSelector((state) => state.clock.offsetMs);
+  // 5.2: read once; it depends only on the google-services.json packed into the build.
+  const [firebaseProjectId] = useState(getFirebaseProjectId);
   const [name, setName] = useState('');
   const [chip, setChip] = useState<'all' | 'one' | 'two'>('all');
 
@@ -70,6 +73,11 @@ export function DevGallery() {
         <Chip label="Français" selected={locale === 'fr'} onPress={() => changeLanguage('fr')} />
         <Chip label="English" selected={locale === 'en'} onPress={() => changeLanguage('en')} />
       </View>
+
+      {section(t('gallery.sectionFirebase'))}
+      <AppText>
+        {t('gallery.firebaseProject')}: {firebaseProjectId ?? t('gallery.notSet')}
+      </AppText>
 
       {section(t('gallery.sectionColors'))}
       <View style={[styles.row, { gap: theme.spacing.sm }]}>

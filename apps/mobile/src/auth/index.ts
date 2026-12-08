@@ -9,3 +9,4 @@ export {
   OtpVerificationScreen,
   ProfileCompletionScreen,
 } from './screens';
+export { getFirebaseProjectId } from './firebase';

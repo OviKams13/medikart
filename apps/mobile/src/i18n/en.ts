@@ -104,6 +104,8 @@ export const en = {
     apiNow: 'Corrected time',
     apiRefresh: 'Call again',
     notSet: 'not set',
+    sectionFirebase: 'Firebase',
+    firebaseProject: 'Project',
   },
 };
 

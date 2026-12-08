@@ -99,5 +99,7 @@ export const fr: Translation = {
     apiNow: 'Heure corrigée',
     apiRefresh: 'Rappeler',
     notSet: 'non défini',
+    sectionFirebase: 'Firebase',
+    firebaseProject: 'Projet',
   },
 };

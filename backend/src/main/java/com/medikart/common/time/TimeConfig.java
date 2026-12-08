@@ -1,12 +1,12 @@
 package com.medikart.common.time;
 
+import com.medikart.common.mongo.MongoConverterSet;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.data.mongodb.core.convert.MongoCustomConversions;
 import tools.jackson.databind.JacksonModule;
 import tools.jackson.databind.ext.javatime.deser.LocalDateDeserializer;
 import tools.jackson.databind.ext.javatime.deser.LocalTimeDeserializer;
@@ -49,9 +49,12 @@ class TimeConfig {
                 .addDeserializer(LocalTime.class, new LocalTimeDeserializer(TemporalFormats.LOCAL_TIME));
     }
 
-    /** Replaces Spring Boot's default conversions; see {@link MongoTimeConverters}. */
+    /**
+     * MongoDB storage of the civil types, see {@link MongoTimeConverters}. Registered by {@code
+     * common.mongo.MongoConversionsConfig} (since 5.3, which moved the conversions bean there).
+     */
     @Bean
-    MongoCustomConversions mongoCustomConversions() {
-        return MongoCustomConversions.create(adapter -> adapter.registerConverters(MongoTimeConverters.all()));
+    MongoConverterSet timeMongoConverters() {
+        return new MongoConverterSet(MongoTimeConverters.all());
     }
 }
