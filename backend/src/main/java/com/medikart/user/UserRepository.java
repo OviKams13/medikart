@@ -1,0 +1,11 @@
+package com.medikart.user;
+
+import java.util.Optional;
+import org.springframework.data.mongodb.repository.MongoRepository;
+
+/** Accounts ({@code users} collection). */
+public interface UserRepository extends MongoRepository<User, String> {
+
+    /** The account of a Firebase identity, read on every authenticated request (unique index). */
+    Optional<User> findByFirebaseUid(String firebaseUid);
+}
