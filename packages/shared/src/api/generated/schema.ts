@@ -4,6 +4,34 @@
  */
 
 export interface paths {
+    "/api/v1/users/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read my account
+         * @description Existing, not deleted account (any role). The app calls it when it restores a session.
+         */
+        get: operations["get"];
+        put?: never;
+        /**
+         * Create the account, or read it (first login)
+         * @description Any valid Firebase token. Creates the patient account of the token's identity: phone or verified email come from the token, never from the body. Idempotent: if the account exists it is returned unchanged (200) and the body is ignored. Role PATIENT, profile not completed.
+         */
+        post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change my name, language or timezone
+         * @description Only the fields that are sent change. Giving a name completes the profile.
+         */
+        patch: operations["update"];
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -48,6 +76,53 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        CreateUserRequest: {
+            /**
+             * @example fr
+             * @enum {string}
+             */
+            locale?: "fr" | "en";
+            /** @example Africa/Lubumbashi */
+            timezone?: string;
+        };
+        ApiError: {
+            code: components["schemas"]["ErrorCode"];
+            message: string;
+            details: components["schemas"]["FieldDetail"][];
+            traceId: string;
+        };
+        /** @enum {string} */
+        ErrorCode: "UNAUTHENTICATED" | "FORBIDDEN" | "FORBIDDEN_FIELD" | "DOCTOR_ACCOUNT" | "NOT_FOUND" | "VALIDATION_ERROR" | "QUERY_TOO_SHORT" | "RANGE_TOO_LARGE" | "SLOT_TAKEN" | "OUT_OF_WINDOW" | "SLOT_NOT_IN_SCHEDULE" | "LIMIT_REACHED" | "ONE_PER_DAY" | "DOCTOR_NOT_AVAILABLE" | "CANCEL_TOO_LATE" | "INVALID_TRANSITION" | "NOT_COMPLETED" | "ALREADY_REVIEWED" | "SCHEDULE_CONFLICT" | "EXCEPTION_CONFLICT" | "SLOT_DURATION_LOCKED" | "OVERLAPPING_RANGES" | "CROSSES_MIDNIGHT" | "HAS_UPCOMING_APPOINTMENTS" | "EMAIL_EXISTS" | "ALREADY_ACTIVATED" | "FILE_TOO_LARGE" | "UNSUPPORTED_FORMAT" | "RATE_LIMITED" | "APP_VERSION_UNSUPPORTED" | "INTERNAL_ERROR" | "MALFORMED_REQUEST" | "METHOD_NOT_ALLOWED";
+        UserResponse: {
+            id: string;
+            /** @enum {string} */
+            role: "PATIENT" | "DOCTOR" | "ADMIN";
+            /** @example +243990000001 */
+            phone?: string | null;
+            email?: string | null;
+            displayName?: string | null;
+            photoUrl?: string | null;
+            authProviders: ("phone" | "google.com" | "password" | "apple.com")[];
+            /** @enum {string} */
+            locale: "fr" | "en";
+            timezone?: string | null;
+            profileCompleted: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        UpdateUserRequest: {
+            /** @example Jane Doe */
+            displayName?: string;
+            /**
+             * @example en
+             * @enum {string}
+             */
+            locale?: "fr" | "en";
+            /** @example Africa/Kinshasa */
+            timezone?: string;
+        };
         HealthResponse: {
             status: string;
         };
@@ -63,14 +138,6 @@ export interface components {
         Support: {
             email?: string;
         };
-        ApiError: {
-            code: components["schemas"]["ErrorCode"];
-            message: string;
-            details: components["schemas"]["FieldDetail"][];
-            traceId: string;
-        };
-        /** @enum {string} */
-        ErrorCode: "UNAUTHENTICATED" | "FORBIDDEN" | "FORBIDDEN_FIELD" | "DOCTOR_ACCOUNT" | "NOT_FOUND" | "VALIDATION_ERROR" | "QUERY_TOO_SHORT" | "RANGE_TOO_LARGE" | "SLOT_TAKEN" | "OUT_OF_WINDOW" | "SLOT_NOT_IN_SCHEDULE" | "LIMIT_REACHED" | "ONE_PER_DAY" | "DOCTOR_NOT_AVAILABLE" | "CANCEL_TOO_LATE" | "INVALID_TRANSITION" | "NOT_COMPLETED" | "ALREADY_REVIEWED" | "SCHEDULE_CONFLICT" | "EXCEPTION_CONFLICT" | "SLOT_DURATION_LOCKED" | "OVERLAPPING_RANGES" | "CROSSES_MIDNIGHT" | "HAS_UPCOMING_APPOINTMENTS" | "EMAIL_EXISTS" | "ALREADY_ACTIVATED" | "FILE_TOO_LARGE" | "UNSUPPORTED_FORMAT" | "RATE_LIMITED" | "APP_VERSION_UNSUPPORTED" | "INTERNAL_ERROR" | "MALFORMED_REQUEST" | "METHOD_NOT_ALLOWED";
         FieldDetail: {
             field: string;
             message: string;
@@ -82,15 +149,149 @@ export interface components {
     headers: never;
     pathItems: never;
 }
+export type CreateUserRequest = components['schemas']['CreateUserRequest'];
+export type ApiError = components['schemas']['ApiError'];
+export type ErrorCode = components['schemas']['ErrorCode'];
+export type UserResponse = components['schemas']['UserResponse'];
+export type UpdateUserRequest = components['schemas']['UpdateUserRequest'];
 export type HealthResponse = components['schemas']['HealthResponse'];
 export type AppConfigResponse = components['schemas']['AppConfigResponse'];
 export type LegalLinks = components['schemas']['LegalLinks'];
 export type Support = components['schemas']['Support'];
-export type ApiError = components['schemas']['ApiError'];
-export type ErrorCode = components['schemas']['ErrorCode'];
 export type FieldDetail = components['schemas']['FieldDetail'];
 export type $defs = Record<string, never>;
 export interface operations {
+    get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description My account */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UserResponse"];
+                };
+            };
+            /** @description No account yet, or deleted account (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CreateUserRequest"];
+            };
+        };
+        responses: {
+            /** @description The account already existed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UserResponse"];
+                };
+            };
+            /** @description Account created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UserResponse"];
+                };
+            };
+            /** @description Deleted account, or a sign-in method that cannot create a patient (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Another account uses this email (EMAIL_EXISTS) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Invalid locale or timezone (VALIDATION_ERROR) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateUserRequest"];
+            };
+        };
+        responses: {
+            /** @description The account after the change */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UserResponse"];
+                };
+            };
+            /** @description No account yet, or deleted account (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Invalid field, or no field at all (VALIDATION_ERROR, with details) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     health: {
         parameters: {
             query?: never;

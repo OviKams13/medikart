@@ -1,5 +1,6 @@
 package com.medikart.user;
 
+import com.fasterxml.jackson.annotation.JsonValue;
 import java.util.Arrays;
 
 /**
@@ -17,7 +18,8 @@ public enum UserLocale {
         this.value = value;
     }
 
-    /** The value stored in MongoDB. */
+    /** The value stored in MongoDB and sent in JSON. */
+    @JsonValue
     public String value() {
         return value;
     }
