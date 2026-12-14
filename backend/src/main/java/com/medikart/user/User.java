@@ -75,4 +75,40 @@ public record User(
                 now,
                 null);
     }
+
+    /**
+     * The patient account created on the first login (plan 5.6): the defaults above, plus what the
+     * verified token and the device say about the person.
+     *
+     * @param phone E.164 number of a phone sign-in, or {@code null}
+     * @param email verified email in lowercase, or {@code null}
+     * @param provider how the person signed in
+     * @param locale language of the phone, {@code null} for French
+     * @param timezone IANA timezone of the device, or {@code null}
+     */
+    public static User newPatient(
+            String firebaseUid,
+            String phone,
+            String email,
+            AuthProvider provider,
+            UserLocale locale,
+            String timezone,
+            Instant now) {
+        return new User(
+                null,
+                firebaseUid,
+                UserRole.PATIENT,
+                phone,
+                email,
+                null,
+                null,
+                List.of(provider),
+                locale == null ? UserLocale.FR : locale,
+                timezone,
+                false,
+                List.of(),
+                now,
+                now,
+                null);
+    }
 }

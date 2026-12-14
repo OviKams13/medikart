@@ -76,6 +76,25 @@ class OpenApiTests {
     }
 
     @Test
+    void theUserProfileRoutesAreDocumentedWithTheirErrors() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(jsonPath("$.paths['/api/v1/users/me'].post.responses['201']")
+                        .exists())
+                .andExpect(jsonPath("$.paths['/api/v1/users/me'].post.responses['409']")
+                        .exists())
+                .andExpect(jsonPath("$.paths['/api/v1/users/me'].get.responses['200'].content")
+                        .exists())
+                .andExpect(jsonPath("$.paths['/api/v1/users/me'].patch.responses['200'].content")
+                        .exists())
+                .andExpect(jsonPath("$.paths['/api/v1/users/me'].patch.responses['422']")
+                        .exists())
+                .andExpect(jsonPath("$.components.schemas.UserResponse.properties.locale.enum[0]")
+                        .value("fr"))
+                .andExpect(
+                        jsonPath("$.components.schemas.UserResponse.required").isArray());
+    }
+
+    @Test
     void swaggerUiIsServed() throws Exception {
         mockMvc.perform(get("/swagger-ui.html")).andExpect(status().is3xxRedirection());
         mockMvc.perform(get("/swagger-ui/index.html")).andExpect(status().isOk());

@@ -1,5 +1,6 @@
 package com.medikart.user;
 
+import com.fasterxml.jackson.annotation.JsonValue;
 import java.util.Arrays;
 
 /**
@@ -20,7 +21,8 @@ public enum AuthProvider {
         this.value = value;
     }
 
-    /** The value stored in MongoDB, equal to the Firebase provider id. */
+    /** The value stored in MongoDB and sent in JSON, equal to the Firebase provider id. */
+    @JsonValue
     public String value() {
         return value;
     }
