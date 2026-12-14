@@ -45,7 +45,7 @@ import tools.jackson.databind.json.JsonMapper;
  */
 @SpringBootTest
 @AutoConfigureMockMvc
-@WithMockUser
+@WithMockUser(roles = "PATIENT") // the default route space is the patient one (plan 5.5)
 @Import({TestcontainersConfiguration.class, ErrorFormatTests.FailingController.class})
 class ErrorFormatTests {
 
