@@ -18,13 +18,14 @@ export type Startup = {
 };
 
 /**
- * Startup sequence (report EF-01): during the splash the app checks the minimum version and
- * restores the session. When both are done, the session leaves `restoring` and the root navigator
+ * Startup sequence (report EF-01): during the splash the app checks the minimum version, restores
+ * the session and the persisted state (onboarding seen, consent). When all are done, the session leaves `restoring` and the root navigator
  * shows the first real screen. The handover happens once per launch.
  */
 export function useStartup(installedVersion: string = INSTALLED_VERSION): Startup {
   const dispatch = useAppDispatch();
   const status = useAppSelector((state) => state.session.status);
+  const hydrated = useAppSelector((state) => state.device.hydrated);
   const config = useAppConfig();
   const [deadlinePassed, setDeadlinePassed] = useState(false);
   const [restored, setRestored] = useState<Exclude<SessionStatus, 'restoring'> | null>(null);
@@ -48,11 +49,11 @@ export function useStartup(installedVersion: string = INSTALLED_VERSION): Startu
   const configSettled = config.isSuccess || config.isError || deadlinePassed;
 
   useEffect(() => {
-    if (handedOver.current || !configSettled || restored === null) return;
+    if (handedOver.current || !configSettled || restored === null || !hydrated) return;
     handedOver.current = true;
     // Only leaves `restoring`: another status (set by the dev menu, or later by login) is kept.
     if (status === 'restoring') dispatch(sessionStatusChanged(restored));
-  }, [configSettled, restored, status, dispatch]);
+  }, [configSettled, restored, hydrated, status, dispatch]);
 
   return {
     updateRequired:

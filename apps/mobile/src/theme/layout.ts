@@ -13,6 +13,8 @@ export const radius = {
   sm: 8,
   md: 12,
   lg: 16,
+  /** Top corners of the white sheet of the onboarding and login screens (5.7, 5.9). */
+  xl: 28,
   pill: 999,
 } as const;
 
@@ -27,6 +29,31 @@ export const sizes = {
   /** Width of the splash logo, in dp: the same value as the native splash (assets/bootsplash). */
   splashLogo: 100,
   avatar: { sm: 32, md: 48, lg: 72, xl: 112 },
+  checkbox: 24,
+  /** Page indicator of the onboarding: round dot, and the elongated pill of the current page. */
+  dot: 8,
+  dotActive: 24,
+  /** Smallest height of the blue illustration area of the auth screens, so the form never hides it. */
+  heroMin: 220,
+  /** Flag column of the country picker. */
+  flag: 32,
+  /** Shapes of the illustrations (5.7, 5.9): built from the theme, no image file. */
+  art: {
+    disc: 200,
+    ringOuter: 176,
+    ringInner: 132,
+    core: 88,
+    head: 24,
+    shoulders: 44,
+    card: 112,
+    cardBand: 28,
+    cell: 20,
+    badge: 44,
+    badgeBar: 4,
+    tile: 104,
+    cross: 52,
+    crossBar: 16,
+  },
 } as const;
 
 export const elevation = {

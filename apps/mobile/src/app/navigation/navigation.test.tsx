@@ -4,21 +4,45 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { changeLanguage, initI18n } from '../../i18n';
 import { en } from '../../i18n/en';
 import { fr } from '../../i18n/fr';
+import { CONSENT_VERSION } from '../../auth';
+import { fakeAdapter } from '../../api/testUtils';
+import { AppProviders } from '../AppProviders';
+import { createAppServices, type AppServices } from '../services';
+import { memoryStorage } from '../store/testStorage';
+import type { PersistedDeviceState } from '../store';
 import { navigationRef, RootNavigator, type SessionStatus } from '.';
+
+// What the device saved: a first launch, onboarding done, or onboarding and consent done (5.7, 5.8).
+const FIRST_LAUNCH: PersistedDeviceState = { onboardingSeen: false, consent: null };
+const ONBOARDED: PersistedDeviceState = { onboardingSeen: true, consent: null };
+const CONSENTED: PersistedDeviceState = {
+  onboardingSeen: true,
+  consent: { version: CONSENT_VERSION, acceptedAt: '2026-12-15T10:00:00Z' },
+};
+
+// The services of the current test: the store holds the saved device state, the HTTP layer is fake.
+let services: AppServices;
 
 function tree(status: SessionStatus, showDevScreens = false) {
   return (
-    <I18nextProvider i18n={initI18n()}>
-      <NavigationContainer ref={navigationRef}>
-        <RootNavigator sessionStatus={status} showDevScreens={showDevScreens} />
-      </NavigationContainer>
-    </I18nextProvider>
+    <AppProviders services={services}>
+      <I18nextProvider i18n={initI18n()}>
+        <NavigationContainer ref={navigationRef}>
+          <RootNavigator sessionStatus={status} showDevScreens={showDevScreens} />
+        </NavigationContainer>
+      </I18nextProvider>
+    </AppProviders>
   );
 }
 
 let mounted: ReactTestRenderer | undefined;
 
-async function render(status: SessionStatus, showDevScreens = false) {
+async function render(status: SessionStatus, showDevScreens = false, device = CONSENTED) {
+  services = createAppServices({
+    adapter: fakeAdapter({ data: { minimumVersion: '0.0.1', legalLinks: {}, support: {} } }),
+    storage: memoryStorage(device),
+    queryRetryDelay: 0,
+  });
   let renderer!: ReactTestRenderer;
   await act(async () => {
     renderer = create(tree(status, showDevScreens));
@@ -34,6 +58,7 @@ const currentRoute = () => navigationRef.getCurrentRoute()?.name;
 
 afterEach(async () => {
   await act(async () => mounted?.unmount());
+  services?.queryClient.clear();
   mounted = undefined;
   await act(() => changeLanguage('fr'));
 });
@@ -45,11 +70,32 @@ describe('session state decides the screen (report §7.1)', () => {
     expect(text(renderer)).toContain(fr.screens.splash);
   });
 
-  test('signed out: the auth stack, starting at onboarding', async () => {
-    const renderer = await render('signedOut');
+  test('signed out on a first launch: the auth stack, starting at onboarding', async () => {
+    const renderer = await render('signedOut', false, FIRST_LAUNCH);
     expect(routeNames()).toEqual(['Auth']);
     expect(currentRoute()).toBe('Onboarding');
-    expect(text(renderer)).toContain(fr.screens.onboarding);
+    expect(text(renderer)).toContain(fr.onboarding.page1Title);
+  });
+
+  test('signed out, onboarding already seen: the consent comes next', async () => {
+    const renderer = await render('signedOut', false, ONBOARDED);
+    expect(currentRoute()).toBe('Consent');
+    expect(text(renderer)).toContain(fr.consent.title);
+  });
+
+  test('signed out, onboarding seen and consent given: straight to login', async () => {
+    const renderer = await render('signedOut');
+    expect(currentRoute()).toBe('Login');
+    expect(text(renderer)).toContain(fr.login.title);
+  });
+
+  test('a consent of an older version is asked again', async () => {
+    const outdated = {
+      onboardingSeen: true,
+      consent: { version: CONSENT_VERSION - 1, acceptedAt: '2026-01-01T00:00:00Z' },
+    };
+    await render('signedOut', false, outdated);
+    expect(currentRoute()).toBe('Consent');
   });
 
   test('signed in: the app stack, starting at the Home tab with the four tabs', async () => {
@@ -68,7 +114,7 @@ describe('session state decides the screen (report §7.1)', () => {
       renderer.update(tree('signedIn'));
     });
     expect(routeNames()).toEqual(['App']);
-    expect(text(renderer)).not.toContain(fr.screens.onboarding);
+    expect(text(renderer)).not.toContain(fr.login.title);
     await act(async () => {
       renderer.update(tree('signedOut'));
     });
@@ -77,25 +123,30 @@ describe('session state decides the screen (report §7.1)', () => {
 
   test('titles follow the language', async () => {
     await act(() => changeLanguage('en'));
-    const renderer = await render('signedOut');
-    expect(text(renderer)).toContain(en.screens.onboarding);
+    const renderer = await render('signedOut', false, FIRST_LAUNCH);
+    expect(text(renderer)).toContain(en.onboarding.page1Title);
   });
 });
 
 describe('screens of the tree', () => {
-  test('the auth stack goes Onboarding -> Login -> OTP -> Profile completion', async () => {
+  test('once onboarding and consent are done: Login -> OTP -> Profile completion', async () => {
     const renderer = await render('signedOut');
-    for (const [screen, key] of [
-      ['Login', 'login'],
-      ['OtpVerification', 'otp'],
-      ['ProfileCompletion', 'profileCompletion'],
-    ] as const) {
-      await act(async () => {
-        navigationRef.navigate('Auth', { screen });
+    expect(registeredNames()).not.toContain('Onboarding');
+    expect(registeredNames()).not.toContain('Consent');
+    await act(async () => {
+      navigationRef.navigate('Auth', {
+        screen: 'OtpVerification',
+        params: { phone: '+243812345678' },
       });
-      expect(currentRoute()).toBe(screen);
-      expect(text(renderer)).toContain(fr.screens[key]);
-    }
+    });
+    expect(currentRoute()).toBe('OtpVerification');
+    expect(text(renderer)).toContain(fr.screens.otp);
+    expect(text(renderer)).toContain('+243812345678');
+    await act(async () => {
+      navigationRef.navigate('Auth', { screen: 'ProfileCompletion' });
+    });
+    expect(currentRoute()).toBe('ProfileCompletion');
+    expect(text(renderer)).toContain(fr.screens.profileCompletion);
   });
 
   test('screens above the tabs open with typed params and show their translated title', async () => {

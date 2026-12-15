@@ -6,6 +6,7 @@ export { AppText, type AppTextProps } from './AppText';
 export { Avatar, getInitials, type AvatarProps } from './Avatar';
 export { Button, type ButtonProps, type ButtonVariant } from './Button';
 export { Card, type CardProps } from './Card';
+export { Checkbox, type CheckboxProps } from './Checkbox';
 export { Chip, type ChipProps } from './Chip';
 export { Loader, type LoaderProps } from './Loader';
 export { ScreenContainer, type ScreenContainerProps } from './ScreenContainer';

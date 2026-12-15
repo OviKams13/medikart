@@ -21,6 +21,22 @@ jest.mock('@react-native-firebase/auth', () => ({
   GoogleAuthProvider: { credential: jest.fn((idToken) => ({ providerId: 'google.com', idToken })) },
 }));
 // Google Sign-In (5.1): its own jest mock is loaded from jest.config.js (setupFiles).
+// Device storage (5.7): AsyncStorage's native module does not exist in jest. Each call gives a new,
+// empty in-memory storage, so no test sees what another one stored.
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  createAsyncStorage: jest.fn(() => {
+    const memory = new Map();
+    return {
+      getItem: jest.fn(async (key) => (memory.has(key) ? memory.get(key) : null)),
+      setItem: jest.fn(async (key, value) => {
+        memory.set(key, value);
+      }),
+      removeItem: jest.fn(async (key) => {
+        memory.delete(key);
+      }),
+    };
+  }),
+}));
 // The native splash (4.24): nothing to hide in jest.
 jest.mock('react-native-bootsplash', () => ({
   __esModule: true,

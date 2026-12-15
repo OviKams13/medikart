@@ -2,7 +2,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useTheme } from '../theme';
 import { AppText } from './AppText';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'danger';
+export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'danger';
 
 export type ButtonProps = {
   title: string;
@@ -42,6 +42,12 @@ export function Button({
       pressed: theme.colors.disabledBackground,
       fg: theme.colors.primary,
     },
+    // White with a border: the "Continue with Google" look of the login screen (5.9).
+    outline: {
+      bg: theme.colors.surface,
+      pressed: theme.colors.surfaceMuted,
+      fg: theme.colors.text,
+    },
     danger: { bg: theme.colors.danger, pressed: theme.colors.danger, fg: theme.colors.onDanger },
   }[variant];
 
@@ -59,6 +65,8 @@ export function Button({
           minHeight: theme.sizes.buttonHeight,
           borderRadius: theme.radius.md,
           paddingHorizontal: theme.spacing.xl,
+          borderWidth: variant === 'outline' ? theme.sizes.borderWidth : 0,
+          borderColor: theme.colors.borderStrong,
           backgroundColor: disabled
             ? theme.colors.disabledBackground
             : pressed

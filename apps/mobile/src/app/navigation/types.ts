@@ -5,15 +5,18 @@ import type { SessionStatus } from '../store';
  * Typed routes (4.21). Navigation tree of report §7.1:
  *   Root: Splash | Auth | App (chosen by the session state only) | DevGallery (development builds)
  *         Update replaces all of them while the installed version is below the minimum (4.25)
- *   Auth: Onboarding -> Login -> OTP -> Profile completion
+ *   Auth: Onboarding -> Consent -> Login -> OTP -> Profile completion
+ *         (Onboarding and Consent only until done once, then never again: see AuthNavigator)
  *   App:  Tabs (Home, Appointments, Settings, Profile) + Search, Doctors, Doctor profile,
  *         Booking 1, Booking 2, Appointment detail, Voice call, Notifications
  * Identifiers are strings (ObjectId, report §10.1).
  */
 export type AuthStackParamList = {
   Onboarding: undefined;
+  Consent: undefined;
   Login: undefined;
-  OtpVerification: undefined;
+  /** `phone`: the number normalized to E.164 by the login screen (5.9). */
+  OtpVerification: { phone: string };
   ProfileCompletion: undefined;
 };
 

@@ -48,6 +48,52 @@ export const fr: Translation = {
     required: 'Version requise',
     support: "Besoin d'aide ? Écrivez à {{email}}",
   },
+  onboarding: {
+    page1Title: 'Prenez rendez-vous avec un médecin',
+    page1Body:
+      'Choisissez un médecin et un horaire qui vous convient, puis réservez votre rendez-vous en quelques gestes.',
+    page2Title: 'Consultez par appel vocal',
+    page2Body:
+      "Parlez à votre médecin par appel vocal à l'heure de votre rendez-vous, où que vous soyez.",
+    getStarted: 'Commencer',
+    pageIndicator: 'Page {{current}} sur {{total}}',
+  },
+  // TEXTES PROVISOIRES (5.8) : le texte de confidentialité et de consentement ci-dessous est un
+  // brouillon construit à partir du rapport (§6, §15). La rédaction juridique finale doit venir de
+  // Bebe ; la remplacer ici, et nulle part ailleurs.
+  consent: {
+    title: 'Votre vie privée',
+    intro:
+      'Pour vous permettre de réserver et de suivre des consultations, Medikart traite des informations vous concernant, y compris des informations sur votre santé. Nous les traitons comme des données sensibles.',
+    point1: 'Nous ne collectons que ce dont le service a besoin.',
+    point2: 'Vos données personnelles ne figurent pas dans nos journaux techniques.',
+    point3: 'Les appels vocaux ne sont jamais enregistrés.',
+    point4: "Vous pouvez supprimer votre compte depuis l'application à tout moment.",
+    policyLink: 'Lire la politique de confidentialité',
+    policyUnavailable: "La politique de confidentialité complète n'est pas encore disponible.",
+    linkError: "Le lien n'a pas pu être ouvert. Réessayez plus tard.",
+    checkbox:
+      "J'ai lu la politique de confidentialité et j'accepte que Medikart traite mes données comme décrit.",
+    continue: 'Continuer',
+  },
+  login: {
+    title: "Se connecter ou s'inscrire",
+    phoneLabel: 'Numéro de téléphone',
+    phonePlaceholder: '812 345 678',
+    countryButton: 'Indicatif : {{country}}, {{code}}. Changer de pays',
+    continueWithPhone: 'Continuer avec mon numéro',
+    continueWithGoogle: 'Continuer avec Google',
+    errorEmpty: 'Saisissez votre numéro de téléphone.',
+    errorTooShort: 'Ce numéro est trop court.',
+    errorTooLong: 'Ce numéro est trop long.',
+    errorInvalid: "Ce numéro n'est pas valide pour {{country}}.",
+  },
+  countryPicker: {
+    title: 'Indicatif du pays',
+    search: 'Rechercher un pays ou un indicatif',
+    empty: 'Aucun pays trouvé.',
+    close: 'Fermer',
+  },
   dev: {
     menu: 'Dev',
     gallery: 'Galerie de composants',
@@ -55,6 +101,7 @@ export const fr: Translation = {
     restoring: 'Restauration',
     signedOut: 'Déconnecté',
     signedIn: 'Connecté',
+    resetDeviceState: "Revoir l'onboarding et le consentement",
   },
   gallery: {
     title: 'Galerie de composants',

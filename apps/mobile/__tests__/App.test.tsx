@@ -69,7 +69,7 @@ afterEach(async () => {
 
 test('the app starts on the first screen of the auth stack, in French by default', async () => {
   const { tree, adapter } = await renderApp();
-  expect(text(tree)).toContain(fr.screens.onboarding);
+  expect(text(tree)).toContain(fr.onboarding.page1Title);
   // The only call at startup is the version check (4.25); login comes with point 5.
   expect(adapter.calls.map((call) => call.url)).toEqual(['/app-config']);
 });
@@ -109,7 +109,7 @@ test('the dev menu simulates the session and switches between auth and app scree
   const { tree } = await renderApp();
   await press(tree, fr.dev.menu);
   await press(tree, fr.dev.signedIn);
-  expect(text(tree)).not.toContain(fr.screens.onboarding);
+  expect(text(tree)).not.toContain(fr.onboarding.page1Title);
   expect(text(tree)).toContain(fr.screens.home);
   await press(tree, fr.dev.restoring);
   expect(text(tree)).toContain(fr.screens.splash);
@@ -118,5 +118,42 @@ test('the dev menu simulates the session and switches between auth and app scree
 test('switching to English changes the screens and the dev menu', async () => {
   await act(() => changeLanguage('en'));
   const { tree } = await renderApp();
-  expect(text(tree)).toContain(en.screens.onboarding);
+  expect(text(tree)).toContain(en.onboarding.page1Title);
+});
+
+test('first launch, end to end: onboarding, then consent, then login, then the number reaches the next step', async () => {
+  const { tree, services } = await renderApp();
+  expect(text(tree)).toContain(fr.onboarding.page1Title);
+
+  await press(tree, fr.onboarding.getStarted);
+  expect(services.store.getState().device.onboardingSeen).toBe(true);
+  expect(text(tree)).toContain(fr.consent.title);
+  expect(text(tree)).not.toContain(fr.onboarding.page1Title);
+
+  await press(tree, fr.consent.checkbox);
+  await press(tree, fr.consent.continue);
+  expect(services.store.getState().device.consent).not.toBeNull();
+  expect(text(tree)).toContain(fr.login.title);
+  expect(text(tree)).not.toContain(fr.consent.title);
+
+  const input = tree.root.findAll(
+    (n) => typeof n.type === 'string' && n.props.testID === 'login-phone-input',
+  )[0];
+  await act(async () => input.props.onChangeText('0812345678'));
+  await press(tree, fr.login.continueWithPhone);
+  expect(text(tree)).toContain(fr.screens.otp);
+  expect(text(tree)).toContain('+243812345678');
+});
+
+test('the dev menu shows the onboarding and the consent again', async () => {
+  const { tree, services } = await renderApp();
+  await press(tree, fr.onboarding.getStarted);
+  await press(tree, fr.consent.checkbox);
+  await press(tree, fr.consent.continue);
+  expect(text(tree)).toContain(fr.login.title);
+
+  await press(tree, fr.dev.menu);
+  await press(tree, fr.dev.resetDeviceState);
+  expect(services.store.getState().device).toMatchObject({ onboardingSeen: false, consent: null });
+  expect(text(tree)).toContain(fr.onboarding.page1Title);
 });
