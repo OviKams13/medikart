@@ -5,7 +5,8 @@ buildscript {
         compileSdkVersion = 37
         targetSdkVersion = 36
         ndkVersion = "27.1.12297006"
-        kotlinVersion = "2.2.0"
+        // 5.1 fix: firebase-auth 25 (BoM 35) ships Kotlin 2.4 metadata; React Native Firebase 27 needs Kotlin >= 2.4.0.
+        kotlinVersion = "2.4.0"
     }
     repositories {
         google()
@@ -14,7 +15,7 @@ buildscript {
     dependencies {
         classpath("com.android.tools.build:gradle")
         classpath("com.facebook.react:react-native-gradle-plugin")
-        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlinVersion")
         // 5.1: reads google-services.json (Firebase). Version pinned by React Native Firebase's docs.
         classpath("com.google.gms:google-services:4.5.0")
     }
