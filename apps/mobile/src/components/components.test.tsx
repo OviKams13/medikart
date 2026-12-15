@@ -7,6 +7,7 @@ import {
   Avatar,
   Button,
   Card,
+  Checkbox,
   Chip,
   getInitials,
   Loader,
@@ -87,6 +88,46 @@ describe('Button', () => {
     expect(flat(host(danger, 'button')).backgroundColor).toBe(theme.colors.danger);
     const secondary = await render(<Button title="x" variant="secondary" onPress={jest.fn()} />);
     expect(flat(host(secondary, 'button')).backgroundColor).toBe(theme.colors.primarySoft);
+  });
+});
+
+describe('Button, outline variant (5.9)', () => {
+  test('white with a border and dark text: the "Continue with Google" look', async () => {
+    const tree = await render(<Button title="Google" variant="outline" onPress={jest.fn()} />);
+    const button = host(tree, 'button');
+    expect(flat(button).backgroundColor).toBe(theme.colors.surface);
+    expect(flat(button).borderWidth).toBe(theme.sizes.borderWidth);
+    expect(flat(button).borderColor).toBe(theme.colors.borderStrong);
+    expect(flat(button).minHeight).toBeGreaterThanOrEqual(theme.sizes.minTouchTarget);
+    expect(flat(tree.root.findByType('Text' as never)).color).toBe(theme.colors.text);
+  });
+
+  test('the other variants have no border', async () => {
+    const tree = await render(<Button title="x" onPress={jest.fn()} />);
+    expect(flat(host(tree, 'button')).borderWidth).toBe(0);
+  });
+});
+
+describe('Checkbox (5.8)', () => {
+  test('a labelled checkbox whose state is announced, 44 pt at least', async () => {
+    const tree = await render(<Checkbox label="I agree" checked={false} onChange={jest.fn()} />);
+    const box = host(tree, 'checkbox');
+    expect(box.props.accessibilityLabel).toBe('I agree');
+    expect(box.props.accessibilityState).toEqual({ checked: false });
+    expect(flat(box).minHeight).toBeGreaterThanOrEqual(theme.sizes.minTouchTarget);
+    expect(allText(tree)).not.toContain('✓');
+  });
+
+  test('pressing asks for the opposite value; checked shows a mark in the brand color', async () => {
+    const onChange = jest.fn();
+    const off = await render(<Checkbox label="x" checked={false} onChange={onChange} />);
+    act(() => press(off));
+    expect(onChange).toHaveBeenLastCalledWith(true);
+    const on = await render(<Checkbox label="x" checked onChange={onChange} />);
+    expect(host(on, 'checkbox').props.accessibilityState).toEqual({ checked: true });
+    expect(allText(on)).toContain('✓');
+    act(() => press(on));
+    expect(onChange).toHaveBeenLastCalledWith(false);
   });
 });
 

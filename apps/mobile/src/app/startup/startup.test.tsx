@@ -13,6 +13,8 @@ import { fr } from '../../i18n/fr';
 import { theme } from '../../theme';
 import { AppProviders } from '../AppProviders';
 import { AppShell } from '../AppShell';
+import { memoryStorage } from '../store/testStorage';
+import type { StorageLike } from '../store';
 import { createAppServices } from '../services';
 import { APP_CONFIG_DEADLINE_MS, isBelowMinimum, parseVersion, resolveStoreUrl } from '.';
 import { UpdateScreen } from './UpdateScreen';
@@ -140,11 +142,12 @@ const REPLY = (minimumVersion: string, extra: object = {}): FakeReply => ({
 
 let cleanup: (() => Promise<void>) | undefined;
 
-async function renderApp(adapter: AxiosAdapter & { calls: unknown[] }) {
+async function renderApp(adapter: AxiosAdapter & { calls: unknown[] }, storage?: StorageLike) {
   const services = createAppServices({
     baseUrl: 'http://10.0.2.2:8080',
     adapter,
     queryRetryDelay: 0,
+    storage,
   });
   let tree!: ReactTestRenderer;
   await act(async () => {
@@ -199,15 +202,55 @@ describe('startup sequence (4.24, 4.25)', () => {
     // Session still restoring: the JavaScript splash is on screen, with the native one hidden.
     expect(services.store.getState().session.status).toBe('restoring');
     expect(text(tree)).toContain(fr.screens.splash);
-    expect(text(tree)).not.toContain(fr.screens.onboarding);
+    expect(text(tree)).not.toContain(fr.onboarding.page1Title);
     expect(BootSplash.hide).toHaveBeenCalledWith({ fade: true });
     expect(BootSplash.hide).toHaveBeenCalledTimes(1);
 
     await act(async () => release());
     await settle();
     expect(services.store.getState().session.status).toBe('signedOut');
-    expect(text(tree)).toContain(fr.screens.onboarding);
+    expect(text(tree)).toContain(fr.onboarding.page1Title);
     expect(BootSplash.hide).toHaveBeenCalledTimes(1);
+  });
+
+  test('the splash waits for the saved state: a slow storage keeps it up, then the right screen shows (5.7, 5.8)', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const saved = memoryStorage({ onboardingSeen: true, consent: null });
+    const slowStorage: StorageLike = {
+      ...saved,
+      getItem: async (key) => {
+        await gate;
+        return saved.getItem(key);
+      },
+    };
+    const { tree, services } = await renderApp(fakeAdapter(REPLY('0.0.1')), slowStorage);
+    await settle(); // the server answered long ago; only the storage is missing
+    expect(services.store.getState().device.hydrated).toBe(false);
+    expect(services.store.getState().session.status).toBe('restoring');
+    expect(text(tree)).toContain(fr.screens.splash);
+
+    await act(async () => release());
+    await settle();
+    expect(services.store.getState().session.status).toBe('signedOut');
+    // Onboarding was seen: the consent comes next, not the onboarding again.
+    expect(text(tree)).toContain(fr.consent.title);
+    expect(text(tree)).not.toContain(fr.onboarding.page1Title);
+  });
+
+  test('a storage that fails to read is a first launch, and the app still starts', async () => {
+    const broken: StorageLike = {
+      getItem: async () => {
+        throw new Error('disk');
+      },
+      setItem: async () => undefined,
+      removeItem: async () => undefined,
+    };
+    const { tree } = await renderApp(fakeAdapter(REPLY('0.0.1')), broken);
+    await settle();
+    expect(text(tree)).toContain(fr.onboarding.page1Title);
   });
 
   test('version too old: the Update screen replaces everything, in French', async () => {
@@ -217,7 +260,7 @@ describe('startup sequence (4.24, 4.25)', () => {
     expect(output).toContain(fr.update.title);
     expect(output).toContain(`${fr.update.installed}: ${packageJson.version}`);
     expect(output).toContain(`${fr.update.required}: 9.0.0`);
-    expect(output).not.toContain(fr.screens.onboarding);
+    expect(output).not.toContain(fr.onboarding.page1Title);
     // Blocking: no store link yet, so the text says the update is not available, and no store button.
     expect(output).toContain(fr.update.messageNoLink);
     expect(output).not.toContain(fr.update.store);
@@ -254,7 +297,7 @@ describe('startup sequence (4.24, 4.25)', () => {
   test('equal or lower minimum version: no Update screen', async () => {
     const { tree } = await renderApp(fakeAdapter(REPLY(packageJson.version)));
     await settle();
-    expect(text(tree)).toContain(fr.screens.onboarding);
+    expect(text(tree)).toContain(fr.onboarding.page1Title);
     expect(text(tree)).not.toContain(fr.update.title);
   });
 
@@ -262,7 +305,7 @@ describe('startup sequence (4.24, 4.25)', () => {
     const { tree, services } = await renderApp(fakeAdapter({ networkError: true }));
     await settle();
     expect(services.store.getState().session.status).toBe('signedOut');
-    expect(text(tree)).toContain(fr.screens.onboarding);
+    expect(text(tree)).toContain(fr.onboarding.page1Title);
     expect(text(tree)).not.toContain(fr.update.title);
   });
 
@@ -270,7 +313,7 @@ describe('startup sequence (4.24, 4.25)', () => {
     for (const reply of [{ status: 500, data: {} }, REPLY('garbage')] as FakeReply[]) {
       const { tree } = await renderApp(fakeAdapter(reply));
       await settle();
-      expect(text(tree)).toContain(fr.screens.onboarding);
+      expect(text(tree)).toContain(fr.onboarding.page1Title);
       await cleanup?.();
       cleanup = undefined;
     }
@@ -288,7 +331,7 @@ describe('startup sequence (4.24, 4.25)', () => {
       jest.advanceTimersByTime(APP_CONFIG_DEADLINE_MS + 10);
     });
     expect(services.store.getState().session.status).toBe('signedOut');
-    expect(text(tree)).toContain(fr.screens.onboarding);
+    expect(text(tree)).toContain(fr.onboarding.page1Title);
   });
 });
 

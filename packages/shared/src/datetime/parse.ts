@@ -6,6 +6,7 @@ import {
   type LocalTime,
   type TimeZone,
 } from './types';
+import { wallClockToInstant, zoneOffsetMinutes } from './zone';
 
 const INSTANT_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/;
 const LOCAL_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -50,7 +51,9 @@ export function toDate(input: InstantInput): Date {
 /** The instant seen in a timezone. Internal: dayjs objects never leave the module. */
 export function inZone(input: InstantInput, timeZone: TimeZone): Dayjs {
   assertTimeZone(timeZone);
-  return dayjs(toDate(input)).tz(timeZone);
+  const date = toDate(input);
+  // The offset is computed without parsing any date text (see zone.ts), then given to dayjs.
+  return dayjs(date).utcOffset(zoneOffsetMinutes(date.getTime(), timeZone));
 }
 
 function parseLocalDateParts(value: LocalDate): [number, number, number] {
@@ -117,7 +120,9 @@ export function localToInstant(date: LocalDate, time: LocalTime, timeZone: TimeZ
   assertLocalDate(date);
   assertLocalTime(time);
   assertTimeZone(timeZone);
-  return dayjs.tz(`${date} ${time}`, timeZone).toDate();
+  const [year, month, day] = parseLocalDateParts(date);
+  const [hour, minute] = time.split(':').map(Number) as [number, number];
+  return new Date(wallClockToInstant(Date.UTC(year, month - 1, day, hour, minute), timeZone));
 }
 
 /** API format of an instant: UTC, ISO, `Z`, milliseconds only when not zero (ERD §1). */

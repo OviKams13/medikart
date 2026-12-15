@@ -5,7 +5,13 @@ import { AppText, Button, Card, Chip } from '../components';
 import { useTranslation } from '../i18n';
 import { useTheme } from '../theme';
 import { navigationRef } from './navigation';
-import { sessionStatusChanged, useAppDispatch, useAppSelector, type SessionStatus } from './store';
+import {
+  deviceStateReset,
+  sessionStatusChanged,
+  useAppDispatch,
+  useAppSelector,
+  type SessionStatus,
+} from './store';
 
 const STATUSES: { status: SessionStatus; label: 'restoring' | 'signedOut' | 'signedIn' }[] = [
   { status: 'restoring', label: 'restoring' },
@@ -15,7 +21,8 @@ const STATUSES: { status: SessionStatus; label: 'restoring' | 'signedOut' | 'sig
 
 /**
  * Development menu (4.21): opens the component gallery and simulates the session state, so every
- * screen of the navigation tree can be reached before the real login exists (point 5).
+ * screen of the navigation tree can be reached before the real login exists (point 5). It also
+ * clears the saved "onboarding seen" and consent (5.7, 5.8), to see those screens again.
  * Only rendered when `__DEV__` is true: never in a release build.
  */
 export function DevMenu() {
@@ -56,6 +63,11 @@ export function DevMenu() {
                 onPress={() => dispatch(sessionStatusChanged(status))}
               />
             ))}
+            <Button
+              title={t('dev.resetDeviceState')}
+              variant="secondary"
+              onPress={() => dispatch(deviceStateReset())}
+            />
           </View>
         </Card>
       )}

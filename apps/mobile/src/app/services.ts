@@ -1,3 +1,4 @@
+import { createAsyncStorage } from '@react-native-async-storage/async-storage';
 import type { AxiosAdapter } from 'axios';
 import {
   createApiClient,
@@ -7,7 +8,7 @@ import {
   type ApiClientError,
 } from '../api';
 import { i18next } from '../i18n';
-import { clockOffsetMeasured, createAppStore } from './store';
+import { attachPersistence, clockOffsetMeasured, createAppStore, type StorageLike } from './store';
 
 function logApiError(error: ApiClientError) {
   // Message = kind, status, code and traceId only: no personal data, no server text.
@@ -21,6 +22,8 @@ export type AppServicesOptions = {
   adapter?: AxiosAdapter;
   systemNowMs?: () => number;
   queryRetryDelay?: number;
+  /** Where the persisted state lives. Tests give an in-memory one. */
+  storage?: StorageLike;
 };
 
 /**
@@ -30,6 +33,8 @@ export type AppServicesOptions = {
  */
 export function createAppServices(options: AppServicesOptions = {}) {
   const store = createAppStore();
+  // Reads the persisted state now (the splash waits for `device.hydrated`) and saves later changes.
+  attachPersistence(store, options.storage ?? createAsyncStorage('medikart'));
   const clock = createClock(() => store.getState().clock.offsetMs, options.systemNowMs);
   const client = createApiClient({
     baseUrl: options.baseUrl ?? resolveApiBaseUrl(),
