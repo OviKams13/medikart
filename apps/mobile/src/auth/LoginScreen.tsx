@@ -1,0 +1,117 @@
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { CountryCode } from 'libphonenumber-js/max';
+import { useMemo, useState } from 'react';
+import { View } from 'react-native';
+import type { AuthStackParamList } from '../app/navigation/types';
+import { AppText, Button } from '../components';
+import { useLocale, useTranslation } from '../i18n';
+import { useTheme } from '../theme';
+import { AuthArt } from './AuthArt';
+import { AuthScreenLayout } from './AuthLayout';
+import { CountryPicker } from './CountryPicker';
+import { toCountry } from './countries';
+import {
+  DEFAULT_COUNTRY,
+  parseLocalNumber,
+  sanitizePhoneInput,
+  type PhoneInputResult,
+} from './phone';
+import { PhoneField } from './PhoneField';
+
+export type LoginScreenProps = NativeStackScreenProps<AuthStackParamList, 'Login'> & {
+  /**
+   * "Continue with Google". Google Sign-In is 5.11: until then the button is only the entry point
+   * and does nothing.
+   */
+  onGooglePress?: () => void;
+};
+
+/**
+ * Login (report EF-03, D1.1-05, D1.1-06): illustration, country code (DRC +243 first), number,
+ * "continue with phone number" and "continue with Google". No native header.
+ *
+ * The number is checked with libphonenumber and converted to E.164. When it is valid, the screen
+ * hands it to the next step (`OtpVerification`, 5.10, which sends the code). The error appears
+ * when the patient submits, or leaves the field with something typed, and then follows the typing.
+ */
+export function LoginScreen({ navigation, onGooglePress }: LoginScreenProps) {
+  const theme = useTheme();
+  const { t } = useTranslation();
+  const language = useLocale();
+  const [countryCode, setCountryCode] = useState<CountryCode>(DEFAULT_COUNTRY);
+  const [input, setInput] = useState('');
+  const [showError, setShowError] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+
+  // The picker's country always exists in the list: the fallback keeps the type honest.
+  const country = useMemo(
+    () => toCountry(countryCode, language) ?? toCountry(DEFAULT_COUNTRY, language)!,
+    [countryCode, language],
+  );
+  const result: PhoneInputResult = parseLocalNumber(input, countryCode);
+
+  const errorMessage = (() => {
+    if (!showError) return undefined;
+    if (result.status === 'empty') return t('login.errorEmpty');
+    if (result.status === 'valid') return undefined;
+    if (result.reason === 'tooShort') return t('login.errorTooShort');
+    if (result.reason === 'tooLong') return t('login.errorTooLong');
+    return t('login.errorInvalid', { country: country.name });
+  })();
+
+  const continueWithPhone = () => {
+    setShowError(true);
+    if (result.status !== 'valid') return;
+    // A number typed with its own `+code` moves the picker to that country.
+    if (result.country !== countryCode) setCountryCode(result.country);
+    navigation.navigate('OtpVerification', { phone: result.e164 });
+  };
+
+  return (
+    <AuthScreenLayout art={<AuthArt kind="login" />}>
+      <AppText variant="title" align="center" accessibilityRole="header">
+        {t('login.title')}
+      </AppText>
+      <PhoneField
+        label={t('login.phoneLabel')}
+        placeholder={t('login.phonePlaceholder')}
+        value={input}
+        onChangeText={(text) => setInput(sanitizePhoneInput(text))}
+        onBlur={() => {
+          if (input.trim().length > 0) setShowError(true);
+        }}
+        error={errorMessage}
+        country={country}
+        countryAccessibilityLabel={t('login.countryButton', {
+          country: country.name,
+          code: country.dialCode,
+        })}
+        onCountryPress={() => setPickerOpen(true)}
+      />
+      <View style={{ gap: theme.spacing.md }}>
+        <Button
+          testID="login-phone-continue"
+          title={t('login.continueWithPhone')}
+          onPress={continueWithPhone}
+        />
+        <Button
+          testID="login-google"
+          variant="outline"
+          title={t('login.continueWithGoogle')}
+          onPress={onGooglePress ?? noop}
+        />
+      </View>
+      <CountryPicker
+        visible={pickerOpen}
+        selected={countryCode}
+        onSelect={(code) => {
+          setCountryCode(code);
+          setPickerOpen(false);
+        }}
+        onClose={() => setPickerOpen(false)}
+      />
+    </AuthScreenLayout>
+  );
+}
+
+function noop() {}
