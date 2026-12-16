@@ -44,6 +44,13 @@ class UserService {
      *     patient; 409 {@code EMAIL_EXISTS} if another account already uses the email
      */
     Registration register(FirebaseIdentity identity, CreateUserRequest request) {
+        // No body at all: the same answer as a body without the consent
+        if (request == null) {
+            throw new ApiException(
+                    ErrorCode.VALIDATION_ERROR,
+                    "Validation failed",
+                    List.of(new FieldDetail("consentVersion", "is required")));
+        }
         Optional<User> existing = users.findByFirebaseUid(identity.uid());
         if (existing.isPresent()) {
             return new Registration(requireActive(existing.get()), false);
@@ -55,8 +62,9 @@ class UserService {
                 identity.phone(),
                 identity.email(),
                 identity.signInProvider(),
-                request == null || request.locale() == null ? null : UserLocale.fromValue(request.locale()),
-                request == null ? null : request.timezone(),
+                request.locale() == null ? null : UserLocale.fromValue(request.locale()),
+                request.timezone(),
+                request.consentVersion(),
                 clock.instant());
         try {
             return new Registration(users.insert(toCreate), true);

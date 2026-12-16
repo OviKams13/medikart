@@ -27,6 +27,9 @@ import org.springframework.data.mongodb.core.mapping.Document;
  * @param createdAt creation
  * @param updatedAt last modification
  * @param deletedAt logical deletion, null while the account exists
+ * @param consentVersion version of the consent text the patient accepted, null for an account created
+ *     without one (a doctor, an administrator, or before this field existed)
+ * @param consentAcceptedAt when the server recorded that consent (server clock), null with no version
  */
 @Document(User.COLLECTION)
 public record User(
@@ -44,7 +47,9 @@ public record User(
         List<DeviceToken> deviceTokens,
         Instant createdAt,
         Instant updatedAt,
-        Instant deletedAt) {
+        Instant deletedAt,
+        String consentVersion,
+        Instant consentAcceptedAt) {
 
     public static final String COLLECTION = "users";
 
@@ -73,6 +78,8 @@ public record User(
                 List.of(),
                 now,
                 now,
+                null,
+                null,
                 null);
     }
 
@@ -85,6 +92,8 @@ public record User(
      * @param provider how the person signed in
      * @param locale language of the phone, {@code null} for French
      * @param timezone IANA timezone of the device, or {@code null}
+     * @param consentVersion version of the consent the person accepted
+     * @param now the server's time: creation, and when the consent was recorded
      */
     public static User newPatient(
             String firebaseUid,
@@ -93,6 +102,7 @@ public record User(
             AuthProvider provider,
             UserLocale locale,
             String timezone,
+            String consentVersion,
             Instant now) {
         return new User(
                 null,
@@ -109,6 +119,8 @@ public record User(
                 List.of(),
                 now,
                 now,
-                null);
+                null,
+                consentVersion,
+                now);
     }
 }

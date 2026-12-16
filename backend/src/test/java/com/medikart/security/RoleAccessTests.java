@@ -187,6 +187,8 @@ class RoleAccessTests extends FirebaseApiTest {
                 List.of(),
                 admin.createdAt(),
                 admin.updatedAt(),
+                null,
+                null,
                 null));
         mockMvc.perform(get(ADMIN_ROUTE).header("Authorization", bearer(token))).andExpect(status().isForbidden());
         mockMvc.perform(get(PATIENT_ROUTE).header("Authorization", bearer(token)))
