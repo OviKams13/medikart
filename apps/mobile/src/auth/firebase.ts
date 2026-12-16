@@ -1,4 +1,5 @@
 import { getApp } from '@react-native-firebase/app';
+import { getAuth, getIdToken } from '@react-native-firebase/auth';
 
 /**
  * Firebase project of this build (5.2). The native side reads it from the google-services.json
@@ -13,4 +14,20 @@ export function getFirebaseProjectId(): string | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * The Firebase ID token of the signed-in person, sent by the HTTP client as the bearer token
+ * (5.10), or `null` when nobody is signed in. Firebase caches and refreshes it by itself. The
+ * forced refresh and single retry after a 401 are 5.13.
+ */
+export async function getFirebaseIdToken(): Promise<string | null> {
+  const user = getAuth().currentUser;
+  return user ? getIdToken(user) : null;
+}
+
+/** The `code` of a Firebase or Google error (`auth/session-expired`, `7`...), or `''`. */
+export function errorCodeOf(error: unknown): string {
+  const code = (error as { code?: unknown } | null | undefined)?.code;
+  return typeof code === 'string' ? code : '';
 }

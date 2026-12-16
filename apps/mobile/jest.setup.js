@@ -4,7 +4,10 @@ jest.mock(
   () => require('react-native-safe-area-context/jest/mock').default,
 );
 // The phone language is chosen by each test through this mock.
-jest.mock('react-native-localize', () => ({ findBestLanguageTag: jest.fn(() => undefined) }));
+jest.mock('react-native-localize', () => ({
+  findBestLanguageTag: jest.fn(() => undefined),
+  getTimeZone: jest.fn(() => 'Africa/Lubumbashi'),
+}));
 // Firebase (5.1, 5.2): no native Firebase in jest. The project id is a test value; the auth
 // functions used by the login (5.4 to 5.14) exist as mocks that each test can program.
 jest.mock('@react-native-firebase/app', () => ({
@@ -14,8 +17,12 @@ jest.mock('@react-native-firebase/auth', () => ({
   getAuth: jest.fn(() => ({ currentUser: null })),
   onAuthStateChanged: jest.fn(() => jest.fn()),
   onIdTokenChanged: jest.fn(() => jest.fn()),
-  signInWithPhoneNumber: jest.fn(),
-  signInWithCredential: jest.fn(),
+  signInWithPhoneNumber: jest.fn(() => Promise.resolve({ verificationId: 'test-verification' })),
+  verifyPhoneNumber: jest.fn(() => ({ on: jest.fn() })),
+  signInWithCredential: jest.fn(() => Promise.resolve({})),
+  PhoneAuthProvider: {
+    credential: jest.fn((verificationId, code) => ({ providerId: 'phone', verificationId, code })),
+  },
   signOut: jest.fn(() => Promise.resolve()),
   getIdToken: jest.fn(() => Promise.resolve('test-id-token')),
   GoogleAuthProvider: { credential: jest.fn((idToken) => ({ providerId: 'google.com', idToken })) },

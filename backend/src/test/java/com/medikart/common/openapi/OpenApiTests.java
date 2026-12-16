@@ -78,6 +78,10 @@ class OpenApiTests {
     @Test
     void theUserProfileRoutesAreDocumentedWithTheirErrors() throws Exception {
         mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(jsonPath("$.paths['/api/v1/users/me'].post.requestBody.required")
+                        .value(true))
+                .andExpect(jsonPath("$.components.schemas.CreateUserRequest.required[0]")
+                        .value("consentVersion"))
                 .andExpect(jsonPath("$.paths['/api/v1/users/me'].post.responses['201']")
                         .exists())
                 .andExpect(jsonPath("$.paths['/api/v1/users/me'].post.responses['409']")

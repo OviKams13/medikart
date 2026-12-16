@@ -89,6 +89,8 @@ public abstract class FirebaseApiTest {
                 List.of(),
                 TestClock.START,
                 TestClock.START,
+                null,
+                null,
                 null));
     }
 
@@ -110,6 +112,8 @@ public abstract class FirebaseApiTest {
                 List.of(),
                 user.createdAt(),
                 user.updatedAt(),
-                deletedAt));
+                deletedAt,
+                null,
+                null));
     }
 }

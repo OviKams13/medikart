@@ -32,5 +32,11 @@ class MainActivity : ReactActivity() {
    * which allows you to enable New Architecture with a single boolean flags [fabricEnabled]
    */
   override fun createReactActivityDelegate(): ReactActivityDelegate =
-      DefaultReactActivityDelegate(this, mainComponentName, fabricEnabled)
+      object : DefaultReactActivityDelegate(this, mainComponentName, fabricEnabled) {
+        // 5.11: values of the build flavor that JavaScript needs, as props of the root component.
+        override fun getLaunchOptions(): Bundle =
+            Bundle().apply {
+              putString("googleWebClientId", getString(R.string.medikart_google_web_client_id))
+            }
+      }
 }

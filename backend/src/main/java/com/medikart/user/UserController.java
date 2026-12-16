@@ -38,7 +38,8 @@ class UserController {
             summary = "Create the account, or read it (first login)",
             description = "Any valid Firebase token. Creates the patient account of the token's identity: phone or"
                     + " verified email come from the token, never from the body. Idempotent: if the account exists"
-                    + " it is returned unchanged (200) and the body is ignored. Role PATIENT, profile not completed.")
+                    + " it is returned unchanged (200) and nothing of the body is stored. Role PATIENT, profile not"
+                    + " completed. The consent version is required; its date is set by the server.")
     @ApiResponse(responseCode = "201", description = "Account created")
     @ApiResponse(responseCode = "200", description = "The account already existed")
     @ApiResponse(
@@ -51,10 +52,13 @@ class UserController {
             content = @Content(schema = @Schema(implementation = ApiError.class)))
     @ApiResponse(
             responseCode = "422",
-            description = "Invalid locale or timezone (VALIDATION_ERROR)",
+            description = "Missing or invalid consentVersion, locale or timezone (VALIDATION_ERROR)",
             content = @Content(schema = @Schema(implementation = ApiError.class)))
     ResponseEntity<UserResponse> create(
-            @AuthenticationPrincipal Jwt token, @Valid @RequestBody(required = false) CreateUserRequest request) {
+            @AuthenticationPrincipal Jwt token,
+            // Not required for Spring, so that no body gets the same 422 as a missing field
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(required = true) @Valid @RequestBody(required = false)
+                    CreateUserRequest request) {
         UserService.Registration registration = service.register(FirebaseIdentity.from(token), request);
         return ResponseEntity.status(registration.created() ? HttpStatus.CREATED : HttpStatus.OK)
                 .body(UserResponse.of(registration.user()));

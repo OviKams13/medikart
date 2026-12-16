@@ -19,7 +19,7 @@ export interface paths {
         put?: never;
         /**
          * Create the account, or read it (first login)
-         * @description Any valid Firebase token. Creates the patient account of the token's identity: phone or verified email come from the token, never from the body. Idempotent: if the account exists it is returned unchanged (200) and the body is ignored. Role PATIENT, profile not completed.
+         * @description Any valid Firebase token. Creates the patient account of the token's identity: phone or verified email come from the token, never from the body. Idempotent: if the account exists it is returned unchanged (200) and nothing of the body is stored. Role PATIENT, profile not completed. The consent version is required; its date is set by the server.
          */
         post: operations["create"];
         delete?: never;
@@ -84,6 +84,8 @@ export interface components {
             locale?: "fr" | "en";
             /** @example Africa/Lubumbashi */
             timezone?: string;
+            /** @example 1 */
+            consentVersion: string;
         };
         ApiError: {
             code: components["schemas"]["ErrorCode"];
@@ -197,7 +199,7 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
                 "application/json": components["schemas"]["CreateUserRequest"];
             };
@@ -239,7 +241,7 @@ export interface operations {
                     "*/*": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Invalid locale or timezone (VALIDATION_ERROR) */
+            /** @description Missing or invalid consentVersion, locale or timezone (VALIDATION_ERROR) */
             422: {
                 headers: {
                     [name: string]: unknown;

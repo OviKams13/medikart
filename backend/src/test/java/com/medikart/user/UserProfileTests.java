@@ -32,7 +32,15 @@ class UserProfileTests extends FirebaseApiTest {
     @Autowired
     private MongoTemplate mongo;
 
+    private static final String CONSENT = "\"consentVersion\":\"1\"";
+
+    /** A creation with the consent; {@code body} holds the other fields, or is {@code null}. */
     private ResultActions postMe(String token, String body) throws Exception {
+        return postRaw(token, body == null ? "{" + CONSENT + "}" : "{" + CONSENT + "," + body.substring(1));
+    }
+
+    /** The body exactly as given, or no body at all. */
+    private ResultActions postRaw(String token, String body) throws Exception {
         var request = post(ME).header("Authorization", bearer(token));
         return mockMvc.perform(
                 body == null
@@ -179,7 +187,7 @@ class UserProfileTests extends FirebaseApiTest {
     @Test
     void anEmailAlreadyUsedByAnotherAccountIsA409() throws Exception {
         users.insert(User.newPatient(
-                "uid-other", null, "jane@example.com", AuthProvider.GOOGLE, null, null, TestClock.START));
+                "uid-other", null, "jane@example.com", AuthProvider.GOOGLE, null, null, "1", TestClock.START));
 
         postMe(token("uid-g").googleSignIn("Jane@Example.com", true).build(), null)
                 .andExpect(status().isConflict())
@@ -226,6 +234,58 @@ class UserProfileTests extends FirebaseApiTest {
                 .andExpect(jsonPath("$.details[?(@.field=='timezone')]").isNotEmpty())
                 .andExpect(jsonPath("$.traceId").isNotEmpty());
         assertThat(users.count()).isZero();
+    }
+
+    // --- POST: consent (plan 5.12) --------------------------------------------------------
+
+    @Test
+    void theConsentIsStoredWithTheDateOfTheServer() throws Exception {
+        clock.advance(Duration.ofMinutes(3));
+        postRaw(phoneToken("uid-1"), "{\"consentVersion\":\"2\",\"consentAcceptedAt\":\"2001-01-01T00:00:00Z\"}")
+                .andExpect(status().isCreated());
+
+        Document stored = mongo.getCollection("users")
+                .find(new Document("firebaseUid", "uid-1"))
+                .first();
+        assertThat(stored.getString("consentVersion")).isEqualTo("2");
+        assertThat(stored.get("consentAcceptedAt")).isEqualTo(Date.from(TestClock.START.plus(Duration.ofMinutes(3))));
+    }
+
+    @Test
+    void aMissingOrInvalidConsentVersionIsA422InTheSingleFormat() throws Exception {
+        String[] bodies = {
+            null,
+            "{}",
+            "{\"locale\":\"fr\"}",
+            "{\"consentVersion\":null}",
+            "{\"consentVersion\":\"\"}",
+            "{\"consentVersion\":\" \"}",
+            "{\"consentVersion\":\"0\"}",
+            "{\"consentVersion\":\"one\"}",
+            "{\"consentVersion\":\"1234567\"}",
+        };
+        for (String body : bodies) {
+            postRaw(phoneToken("uid-1"), body)
+                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                    .andExpect(jsonPath("$.details[0].field").value("consentVersion"))
+                    .andExpect(jsonPath("$.details[0].message").isNotEmpty())
+                    .andExpect(jsonPath("$.traceId").isNotEmpty());
+        }
+        assertThat(users.count()).isZero();
+    }
+
+    @Test
+    void theConsentOfAnExistingAccountIsNotRewritten() throws Exception {
+        String token = phoneToken("uid-1");
+        postMe(token, null).andExpect(status().isCreated());
+
+        clock.advance(Duration.ofDays(1));
+        postRaw(phoneToken("uid-1"), "{\"consentVersion\":\"2\"}").andExpect(status().isOk()); // a fresh token
+
+        User stored = users.findByFirebaseUid("uid-1").orElseThrow();
+        assertThat(stored.consentVersion()).isEqualTo("1");
+        assertThat(stored.consentAcceptedAt()).isEqualTo(TestClock.START);
     }
 
     // --- GET ------------------------------------------------------------------------------

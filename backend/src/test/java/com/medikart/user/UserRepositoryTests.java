@@ -155,6 +155,8 @@ class UserRepositoryTests {
                 List.of(new DeviceToken("fcm-token-1", Platform.ANDROID, "0.1.0", NOW)),
                 NOW,
                 NOW,
-                null);
+                null,
+                "1",
+                NOW);
     }
 }

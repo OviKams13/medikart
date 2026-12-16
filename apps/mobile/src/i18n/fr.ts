@@ -10,6 +10,7 @@ export const fr: Translation = {
     cancel: 'Annuler',
     ok: 'OK',
     search: 'Rechercher',
+    back: 'Retour',
   },
   errorsFallback: {
     unknown: 'Une erreur est survenue. Veuillez réessayer.',
@@ -87,6 +88,30 @@ export const fr: Translation = {
     errorTooShort: 'Ce numéro est trop court.',
     errorTooLong: 'Ce numéro est trop long.',
     errorInvalid: "Ce numéro n'est pas valide pour {{country}}.",
+    googleNotConfigured:
+      "La connexion Google n'est pas configurée dans cette version de l'application.",
+    googlePlayServices: 'La connexion Google nécessite des services Google Play à jour.',
+    googleNetwork: 'Pas de connexion. Vérifiez votre réseau et réessayez.',
+    googleError: "La connexion Google n'a pas abouti. Veuillez réessayer.",
+  },
+  otp: {
+    sendingTo: "Envoi d'un code de vérification au {{phone}}",
+    sentTo: 'Nous avons envoyé un code de vérification au {{phone}}',
+    codeLabel: 'Code de vérification, 6 chiffres',
+    resendIn: 'Renvoyer le code dans {{seconds}} s',
+    resend: 'Renvoyer le code',
+    errorWrongCode: "Ce code n'est pas correct. Vérifiez le SMS et réessayez.",
+    errorExpired: 'Ce code a expiré. Demandez-en un nouveau.',
+    errorTooMany: 'Trop de tentatives. Veuillez réessayer plus tard.',
+    errorNetwork: 'Pas de connexion. Vérifiez votre réseau et réessayez.',
+    errorGeneric: "La vérification n'a pas abouti. Veuillez réessayer.",
+  },
+  profileCompletion: {
+    intro: 'Indiquez votre nom. Votre médecin le verra sur vos rendez-vous.',
+    nameLabel: 'Nom complet',
+    namePlaceholder: 'Prénom et nom',
+    nameError: 'Saisissez un nom de 2 à 60 caractères.',
+    save: 'Continuer',
   },
   countryPicker: {
     title: 'Indicatif du pays',
