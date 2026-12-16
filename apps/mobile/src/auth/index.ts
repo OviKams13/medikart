@@ -8,5 +8,7 @@ export { CONSENT_VERSION, hasValidConsent, resolvePrivacyPolicyUrl } from './con
 export { LoginScreen } from './LoginScreen';
 export { OnboardingScreen } from './OnboardingScreen';
 export { DEFAULT_COUNTRY, parseLocalNumber, type PhoneInputResult } from './phone';
-export { OtpVerificationScreen, ProfileCompletionScreen } from './screens';
+export { OtpVerificationScreen } from './OtpVerificationScreen';
+export { ProfileCompletionScreen } from './ProfileCompletionScreen';
 export { getFirebaseProjectId } from './firebase';
+export { GoogleWebClientIdContext } from './googleConfig';

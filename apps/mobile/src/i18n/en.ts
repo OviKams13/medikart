@@ -14,6 +14,7 @@ export const en = {
     cancel: 'Cancel',
     ok: 'OK',
     search: 'Search',
+    back: 'Back',
   },
   // Used when the error code is unknown to the app (newer server) or the network fails.
   errorsFallback: {
@@ -91,6 +92,29 @@ export const en = {
     errorTooShort: 'This number is too short.',
     errorTooLong: 'This number is too long.',
     errorInvalid: 'This number is not valid for {{country}}.',
+    googleNotConfigured: 'Google sign-in is not set up in this version of the app.',
+    googlePlayServices: 'Google sign-in needs an up-to-date Google Play services.',
+    googleNetwork: 'No connection. Check your network and try again.',
+    googleError: 'Google sign-in did not work. Please try again.',
+  },
+  otp: {
+    sendingTo: 'Sending a verification code to {{phone}}',
+    sentTo: "We've sent a verification code to {{phone}}",
+    codeLabel: 'Verification code, 6 digits',
+    resendIn: 'Resend the code in {{seconds}} s',
+    resend: 'Resend the code',
+    errorWrongCode: 'This code is not correct. Check the SMS and try again.',
+    errorExpired: 'This code has expired. Ask for a new one.',
+    errorTooMany: 'Too many attempts. Please try again later.',
+    errorNetwork: 'No connection. Check your network and try again.',
+    errorGeneric: 'The verification did not work. Please try again.',
+  },
+  profileCompletion: {
+    intro: 'Tell us your name. Your doctor will see it on your appointments.',
+    nameLabel: 'Full name',
+    namePlaceholder: 'First and last name',
+    nameError: 'Enter a name of 2 to 60 characters.',
+    save: 'Continue',
   },
   countryPicker: {
     title: 'Country code',

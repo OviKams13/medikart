@@ -7,6 +7,7 @@ import {
   resolveApiBaseUrl,
   type ApiClientError,
 } from '../api';
+import { getFirebaseIdToken } from '../auth/firebase';
 import { i18next } from '../i18n';
 import { attachPersistence, clockOffsetMeasured, createAppStore, type StorageLike } from './store';
 
@@ -39,6 +40,7 @@ export function createAppServices(options: AppServicesOptions = {}) {
   const client = createApiClient({
     baseUrl: options.baseUrl ?? resolveApiBaseUrl(),
     getLanguage: () => i18next.language,
+    getAuthToken: getFirebaseIdToken,
     onClockOffset: (offsetMs) => store.dispatch(clockOffsetMeasured(offsetMs)),
     onError: logApiError,
     adapter: options.adapter,

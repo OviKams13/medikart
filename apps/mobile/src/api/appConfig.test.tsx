@@ -47,9 +47,17 @@ async function mount(reply: FakeReply | ((call: number) => FakeReply), systemNow
       </I18nextProvider>,
     );
   });
-  // Let the query (and its retries) settle.
+  // Let the query (and its retries) settle: wait for it to stop fetching, however busy the machine
+  // is, rather than for a fixed time.
+  for (let turn = 0; turn < 200; turn += 1) {
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    });
+    if (services.queryClient.isFetching() === 0) break;
+  }
+  // React Query tells the component on a later tick: let it render the result.
   await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await new Promise((resolve) => setTimeout(resolve, 10));
   });
   cleanup = async () => {
     await act(async () => tree.unmount());
