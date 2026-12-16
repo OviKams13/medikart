@@ -30,6 +30,8 @@ export const sizes = {
   splashLogo: 100,
   avatar: { sm: 32, md: 48, lg: 72, xl: 112 },
   checkbox: 24,
+  /** Google's "G" mark on the sign-in button (5.11): its drawable is 18 dp. */
+  googleMark: 18,
   /** Page indicator of the onboarding: round dot, and the elongated pill of the current page. */
   dot: 8,
   dotActive: 24,

@@ -1,7 +1,8 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { CountryCode } from 'libphonenumber-js/max';
 import { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { Image, View } from 'react-native';
+import { useApiErrorMessage } from '../api';
 import type { AuthStackParamList } from '../app/navigation/types';
 import { AppText, Button } from '../components';
 import { useLocale, useTranslation } from '../i18n';
@@ -16,15 +17,18 @@ import {
   sanitizePhoneInput,
   type PhoneInputResult,
 } from './phone';
+import { googleErrorKey, signInWithGoogle } from './google';
+import { useGoogleWebClientId } from './googleConfig';
 import { PhoneField } from './PhoneField';
+import { useCompleteSignIn } from './useCompleteSignIn';
 
-export type LoginScreenProps = NativeStackScreenProps<AuthStackParamList, 'Login'> & {
-  /**
-   * "Continue with Google". Google Sign-In is 5.11: until then the button is only the entry point
-   * and does nothing.
-   */
-  onGooglePress?: () => void;
-};
+export type LoginScreenProps = NativeStackScreenProps<AuthStackParamList, 'Login'>;
+
+/**
+ * Google's "G" mark, as shipped by Google Play services (a dependency of Google Sign-In): an
+ * Android drawable, found by its name.
+ */
+const GOOGLE_MARK = { uri: 'googleg_standard_color_18' };
 
 /**
  * Login (report EF-03, D1.1-05, D1.1-06): illustration, country code (DRC +243 first), number,
@@ -34,7 +38,7 @@ export type LoginScreenProps = NativeStackScreenProps<AuthStackParamList, 'Login
  * hands it to the next step (`OtpVerification`, 5.10, which sends the code). The error appears
  * when the patient submits, or leaves the field with something typed, and then follows the typing.
  */
-export function LoginScreen({ navigation, onGooglePress }: LoginScreenProps) {
+export function LoginScreen({ navigation }: LoginScreenProps) {
   const theme = useTheme();
   const { t } = useTranslation();
   const language = useLocale();
@@ -42,6 +46,11 @@ export function LoginScreen({ navigation, onGooglePress }: LoginScreenProps) {
   const [input, setInput] = useState('');
   const [showError, setShowError] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const webClientId = useGoogleWebClientId();
+  const completeSignIn = useCompleteSignIn(navigation);
+  const apiErrorMessage = useApiErrorMessage();
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [googleError, setGoogleError] = useState<string | null>(null);
 
   // The picker's country always exists in the list: the fallback keeps the type honest.
   const country = useMemo(
@@ -65,6 +74,20 @@ export function LoginScreen({ navigation, onGooglePress }: LoginScreenProps) {
     // A number typed with its own `+code` moves the picker to that country.
     if (result.country !== countryCode) setCountryCode(result.country);
     navigation.navigate('OtpVerification', { phone: result.e164 });
+  };
+
+  const continueWithGoogle = async () => {
+    setGoogleError(null);
+    setGoogleBusy(true);
+    try {
+      // `false`: the dialog was closed. Nothing to say.
+      if (await signInWithGoogle(webClientId)) await completeSignIn();
+    } catch (error) {
+      const key = googleErrorKey(error);
+      setGoogleError(key ? t(`login.${key}`) : apiErrorMessage(error));
+    } finally {
+      setGoogleBusy(false);
+    }
   };
 
   return (
@@ -92,14 +115,35 @@ export function LoginScreen({ navigation, onGooglePress }: LoginScreenProps) {
         <Button
           testID="login-phone-continue"
           title={t('login.continueWithPhone')}
+          disabled={googleBusy}
           onPress={continueWithPhone}
         />
         <Button
           testID="login-google"
           variant="outline"
           title={t('login.continueWithGoogle')}
-          onPress={onGooglePress ?? noop}
+          loading={googleBusy}
+          loadingAccessibilityLabel={t('common.loading')}
+          icon={
+            <Image
+              source={GOOGLE_MARK}
+              accessibilityIgnoresInvertColors
+              style={{ width: theme.sizes.googleMark, height: theme.sizes.googleMark }}
+            />
+          }
+          onPress={continueWithGoogle}
         />
+        {googleError ? (
+          <AppText
+            testID="login-google-error"
+            variant="caption"
+            color="danger"
+            align="center"
+            accessibilityRole="alert"
+          >
+            {googleError}
+          </AppText>
+        ) : null}
       </View>
       <CountryPicker
         visible={pickerOpen}
@@ -113,5 +157,3 @@ export function LoginScreen({ navigation, onGooglePress }: LoginScreenProps) {
     </AuthScreenLayout>
   );
 }
-
-function noop() {}

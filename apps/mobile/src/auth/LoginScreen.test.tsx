@@ -155,20 +155,6 @@ describe('LoginScreen (5.9, EF-03, D1.1-05)', () => {
       expect(minHeight(id)).toBeGreaterThanOrEqual(theme.sizes.minTouchTarget);
     }
   });
-
-  test('Google is only an entry point for now: it calls the handler 5.11 will provide', async () => {
-    const onGooglePress = jest.fn();
-    const tree = await show({ onGooglePress });
-    await press(byTestId(tree, 'login-google'));
-    expect(onGooglePress).toHaveBeenCalledTimes(1);
-    expect(navigate).not.toHaveBeenCalled();
-  });
-
-  test('Google button without handler does nothing and does not crash', async () => {
-    const tree = await show();
-    await press(byTestId(tree, 'login-google'));
-    expect(navigate).not.toHaveBeenCalled();
-  });
 });
 
 describe('country picker', () => {

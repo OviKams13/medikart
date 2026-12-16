@@ -1,5 +1,6 @@
 import { I18nextProvider } from 'react-i18next';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { GoogleWebClientIdContext } from '../auth';
 import { initI18n } from '../i18n';
 import { AppProviders } from './AppProviders';
 import { AppShell } from './AppShell';
@@ -10,12 +11,19 @@ const i18n = initI18n();
 // Store, HTTP client, clock and query cache: built once for the whole app (4.22, 4.23).
 const services = createAppServices();
 
-function App() {
+export type AppProps = {
+  /** Given by `MainActivity` from the resources of the Android flavor (5.11). */
+  googleWebClientId?: string;
+};
+
+function App({ googleWebClientId }: AppProps) {
   return (
     <I18nextProvider i18n={i18n}>
       <SafeAreaProvider>
         <AppProviders services={services}>
-          <AppShell />
+          <GoogleWebClientIdContext.Provider value={googleWebClientId ?? null}>
+            <AppShell />
+          </GoogleWebClientIdContext.Provider>
         </AppProviders>
       </SafeAreaProvider>
     </I18nextProvider>

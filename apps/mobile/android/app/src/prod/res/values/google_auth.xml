@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      5.11: Google web client id of the Firebase project "medikart-prod". A public identifier, not a secret.
+      Firebase console > Authentication > Sign-in method > Google > Web SDK configuration >
+      "Web client ID". Replace the placeholder with the whole value
+      (digits-letters.apps.googleusercontent.com), then rebuild the app.
+    -->
+    <string name="medikart_google_web_client_id" translatable="false">REPLACE_WITH_WEB_CLIENT_ID_OF_MEDIKART_PROD</string>
+</resources>

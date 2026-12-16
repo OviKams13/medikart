@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useTheme } from '../theme';
 import { AppText } from './AppText';
@@ -10,6 +11,8 @@ export type ButtonProps = {
   variant?: ButtonVariant;
   disabled?: boolean;
   loading?: boolean;
+  /** Decorative image before the title (the Google mark, 5.11). */
+  icon?: ReactNode;
   /** Screen reader text. Default: the title. */
   accessibilityLabel?: string;
   /** Text shown to screen readers while `loading` (translated by the caller). */
@@ -24,6 +27,7 @@ export function Button({
   variant = 'primary',
   disabled = false,
   loading = false,
+  icon,
   accessibilityLabel,
   loadingAccessibilityLabel,
   testID,
@@ -78,6 +82,8 @@ export function Button({
       <View style={styles.content}>
         {loading ? (
           <ActivityIndicator color={palette.fg} style={{ marginEnd: theme.spacing.sm }} />
+        ) : icon ? (
+          <View style={{ marginEnd: theme.spacing.sm }}>{icon}</View>
         ) : null}
         <AppText
           variant="button"
