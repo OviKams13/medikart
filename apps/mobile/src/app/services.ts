@@ -7,9 +7,15 @@ import {
   resolveApiBaseUrl,
   type ApiClientError,
 } from '../api';
-import { getFirebaseIdToken } from '../auth/firebase';
+import { getFirebaseIdToken, signOutEverywhere } from '../auth/firebase';
 import { i18next } from '../i18n';
-import { attachPersistence, clockOffsetMeasured, createAppStore, type StorageLike } from './store';
+import {
+  attachPersistence,
+  clockOffsetMeasured,
+  createAppStore,
+  sessionEnded,
+  type StorageLike,
+} from './store';
 
 function logApiError(error: ApiClientError) {
   // Message = kind, status, code and traceId only: no personal data, no server text.
@@ -41,6 +47,11 @@ export function createAppServices(options: AppServicesOptions = {}) {
     baseUrl: options.baseUrl ?? resolveApiBaseUrl(),
     getLanguage: () => i18next.language,
     getAuthToken: getFirebaseIdToken,
+    onSessionEnded: (reason) => {
+      // The state first (the login replaces the app), then Firebase and Google forget the person.
+      store.dispatch(sessionEnded(reason));
+      signOutEverywhere().catch(() => undefined);
+    },
     onClockOffset: (offsetMs) => store.dispatch(clockOffsetMeasured(offsetMs)),
     onError: logApiError,
     adapter: options.adapter,

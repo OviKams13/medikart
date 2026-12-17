@@ -7,8 +7,10 @@ export {
   createApiClient,
   type ApiClient,
   type ApiClientOptions,
+  SessionLostError,
   type AuthTokenProvider,
   type RequestOptions,
+  type SessionEndReason,
 } from './client';
 export { createClock, measureClockOffset, parseHttpDate, type Clock } from './clock';
 export { ApiConfigError, resolveApiBaseUrl } from './config';

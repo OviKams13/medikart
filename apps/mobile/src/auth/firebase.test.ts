@@ -66,3 +66,71 @@ describe('Android Firebase setup (5.2)', () => {
     expect(gitignore.split(/\r?\n/)).toContain('google-services*.json');
   });
 });
+
+describe('token provider and restore helpers (5.13)', () => {
+  const { getIdToken, onAuthStateChanged } = jest.requireMock('@react-native-firebase/auth');
+  const { getFirebaseIdToken, waitForFirebaseUser } = jest.requireActual('./firebase');
+  const { SessionLostError } = jest.requireActual('../api');
+  const withUser = () =>
+    jest.mocked(getAuth).mockReturnValue({ currentUser: { uid: 'u' } } as never);
+  const code = (c: string) => Object.assign(new Error(c), { code: c });
+
+  afterEach(() => jest.mocked(getAuth).mockReturnValue({ currentUser: null } as never));
+
+  it('gives no token when nobody is signed in', async () => {
+    await expect(getFirebaseIdToken()).resolves.toBeNull();
+    expect(getIdToken).not.toHaveBeenCalled();
+  });
+
+  it('uses the cached token, and a new one only when asked', async () => {
+    withUser();
+    getIdToken.mockClear();
+    await getFirebaseIdToken();
+    await getFirebaseIdToken({ forceRefresh: true });
+    expect(getIdToken.mock.calls.map((c: unknown[]) => c[1])).toEqual([false, true]);
+  });
+
+  it.each([
+    'auth/user-token-expired',
+    'auth/invalid-user-token',
+    'auth/user-disabled',
+    'auth/user-not-found',
+  ])('%s means the session is over', async (c) => {
+    withUser();
+    getIdToken.mockRejectedValueOnce(code(c));
+    await expect(getFirebaseIdToken({ forceRefresh: true })).rejects.toBeInstanceOf(
+      SessionLostError,
+    );
+  });
+
+  it('a network failure is passed on as it is: it never means the session is over', async () => {
+    withUser();
+    const failure = code('auth/network-request-failed');
+    getIdToken.mockRejectedValueOnce(failure);
+    await expect(getFirebaseIdToken({ forceRefresh: true })).rejects.toBe(failure);
+  });
+
+  it('waitForFirebaseUser: the first answer of the listener decides, then it stops listening', async () => {
+    const stop = jest.fn();
+    onAuthStateChanged.mockImplementationOnce((_a: unknown, listener: (u: unknown) => void) => {
+      setTimeout(() => listener({ uid: 'u' }), 0);
+      return stop;
+    });
+    await expect(waitForFirebaseUser()).resolves.toBe(true);
+    expect(stop).toHaveBeenCalledTimes(1);
+  });
+
+  it('waitForFirebaseUser: nobody answers → nobody signed in', async () => {
+    onAuthStateChanged.mockImplementationOnce((_a: unknown, listener: (u: unknown) => void) => {
+      listener(null);
+      return jest.fn();
+    });
+    await expect(waitForFirebaseUser()).resolves.toBe(false);
+  });
+
+  it('waitForFirebaseUser: a silent Firebase does not block the splash', async () => {
+    onAuthStateChanged.mockImplementationOnce(() => jest.fn());
+    withUser();
+    await expect(waitForFirebaseUser(20)).resolves.toBe(true);
+  });
+});

@@ -15,7 +15,7 @@ describe('store', () => {
   test('starts restoring (the splash) with an unmeasured clock, and holds nothing else', () => {
     const state = createAppStore().getState();
     expect(state).toEqual({
-      session: { status: 'restoring' },
+      session: { status: 'restoring', notice: null },
       clock: { offsetMs: null },
       device: { hydrated: false, onboardingSeen: false, consent: null },
     });

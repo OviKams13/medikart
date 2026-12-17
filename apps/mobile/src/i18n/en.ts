@@ -92,7 +92,10 @@ export const en = {
     errorTooShort: 'This number is too short.',
     errorTooLong: 'This number is too long.',
     errorInvalid: 'This number is not valid for {{country}}.',
+    errorDrcOnly:
+      'For now, only numbers from the DR Congo (+243) can receive the verification code.',
     googleNotConfigured: 'Google sign-in is not set up in this version of the app.',
+    googleDisabled: 'This Google account cannot sign in. Contact support.',
     googlePlayServices: 'Google sign-in needs an up-to-date Google Play services.',
     googleNetwork: 'No connection. Check your network and try again.',
     googleError: 'Google sign-in did not work. Please try again.',
@@ -108,6 +111,12 @@ export const en = {
     errorTooMany: 'Too many attempts. Please try again later.',
     errorNetwork: 'No connection. Check your network and try again.',
     errorGeneric: 'The verification did not work. Please try again.',
+    errorInvalidNumber: 'This phone number is not valid. Go back and check it.',
+    errorDisabled: 'This account has been disabled. Contact support.',
+  },
+  settings: {
+    logout: 'Log out',
+    loggingOut: 'Logging out',
   },
   profileCompletion: {
     intro: 'Tell us your name. Your doctor will see it on your appointments.',

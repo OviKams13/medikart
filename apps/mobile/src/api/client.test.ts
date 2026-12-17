@@ -1,4 +1,4 @@
-import { createApiClient, type ApiClientOptions } from './client';
+import { createApiClient, SessionLostError, type ApiClientOptions } from './client';
 import { ApiClientError } from './errors';
 import { errorBody, fakeAdapter, sequenceClock, type FakeReply } from './testUtils';
 
@@ -176,5 +176,157 @@ describe('clock offset from the Date header', () => {
     });
     await failure(client.get('/users/me'));
     expect(offsets).toEqual([30_400]);
+  });
+});
+
+describe('session end: one forced refresh and one retry after a 401 (5.13)', () => {
+  const unauthorized = { status: 401, data: errorBody('UNAUTHENTICATED') };
+
+  function tokens(...values: (string | Error)[]) {
+    const calls: (boolean | undefined)[] = [];
+    let index = 0;
+    const getAuthToken = jest.fn(async (o?: { forceRefresh?: boolean }) => {
+      calls.push(o?.forceRefresh);
+      const value = values[Math.min(index++, values.length - 1)];
+      if (value instanceof Error) throw value;
+      return value;
+    });
+    return { getAuthToken, calls };
+  }
+
+  test('a stale token: the refreshed one is sent once and the request succeeds, session kept', async () => {
+    const ended: string[] = [];
+    const { getAuthToken, calls } = tokens('stale', 'fresh');
+    const { client, adapter } = setup((n) => (n === 1 ? unauthorized : { data: { ok: true } }), {
+      getAuthToken,
+      onSessionEnded: (reason) => ended.push(reason),
+    });
+    await expect(client.get('/users/me')).resolves.toEqual({ ok: true });
+    expect(calls).toEqual([undefined, true]);
+    expect(adapter.calls.map((c) => c.headers.get('Authorization'))).toEqual([
+      'Bearer stale',
+      'Bearer fresh',
+    ]);
+    expect(ended).toEqual([]);
+  });
+
+  test('a persistent 401 ends the session, after exactly two requests', async () => {
+    const ended: string[] = [];
+    const { getAuthToken } = tokens('stale', 'fresh');
+    const { client, adapter } = setup(unauthorized, {
+      getAuthToken,
+      onSessionEnded: (reason) => ended.push(reason),
+    });
+    const error = (await failure(client.get('/users/me'))) as ApiClientError;
+    expect(error.status).toBe(401);
+    expect(error.code).toBe('UNAUTHENTICATED');
+    expect(adapter.calls).toHaveLength(2);
+    expect(ended).toEqual(['sessionExpired']);
+  });
+
+  test.each([
+    ['a 500', { status: 500, data: errorBody('INTERNAL_ERROR') }],
+    ['a 503 without the error format', { status: 503, data: '<html>' }],
+    ['a lost connection', { networkError: true as const }],
+    ['a timeout', { timeout: true as const }],
+  ])('%s never ends the session and is not retried', async (_name, reply) => {
+    const ended: string[] = [];
+    const { getAuthToken, calls } = tokens('token');
+    const { client, adapter } = setup(reply, {
+      getAuthToken,
+      onSessionEnded: (reason) => ended.push(reason),
+    });
+    await failure(client.get('/users/me'));
+    expect(adapter.calls).toHaveLength(1);
+    expect(calls).toEqual([undefined]);
+    expect(ended).toEqual([]);
+  });
+
+  test('a 403 FORBIDDEN (no account, wrong role) is not a session problem', async () => {
+    const ended: string[] = [];
+    const { client } = setup(
+      { status: 403, data: errorBody('FORBIDDEN') },
+      { getAuthToken: tokens('t').getAuthToken, onSessionEnded: (r) => ended.push(r) },
+    );
+    await failure(client.get('/users/me'));
+    expect(ended).toEqual([]);
+  });
+
+  test('a deleted account ends the session at once, with its own reason', async () => {
+    const ended: string[] = [];
+    const { client, adapter } = setup(
+      { status: 403, data: errorBody('ACCOUNT_DELETED') },
+      { getAuthToken: tokens('t').getAuthToken, onSessionEnded: (r) => ended.push(r) },
+    );
+    const error = (await failure(client.get('/users/me'))) as ApiClientError;
+    expect(error.code).toBe('ACCOUNT_DELETED');
+    expect(adapter.calls).toHaveLength(1);
+    expect(ended).toEqual(['accountDeleted']);
+  });
+
+  test('a refresh that fails because of the network keeps the session', async () => {
+    const ended: string[] = [];
+    const { getAuthToken } = tokens('stale', new Error('auth/network-request-failed'));
+    const { client } = setup(unauthorized, {
+      getAuthToken,
+      onSessionEnded: (reason) => ended.push(reason),
+    });
+    const error = (await failure(client.get('/users/me'))) as ApiClientError;
+    expect(error.kind).toBe('network');
+    expect(ended).toEqual([]);
+  });
+
+  test('a refresh that Firebase refuses for good ends the session', async () => {
+    const ended: string[] = [];
+    const { getAuthToken } = tokens('stale', new SessionLostError());
+    const { client } = setup(unauthorized, {
+      getAuthToken,
+      onSessionEnded: (reason) => ended.push(reason),
+    });
+    const error = (await failure(client.get('/users/me'))) as ApiClientError;
+    expect(error.code).toBe('UNAUTHENTICATED');
+    expect(ended).toEqual(['sessionExpired']);
+  });
+
+  test('no token to send (the cached one is already refused): ends the session, no request made', async () => {
+    const ended: string[] = [];
+    const { client, adapter } = setup(
+      { data: {} },
+      {
+        getAuthToken: tokens(new SessionLostError()).getAuthToken,
+        onSessionEnded: (reason) => ended.push(reason),
+      },
+    );
+    const error = (await failure(client.get('/users/me'))) as ApiClientError;
+    expect(error.status).toBe(401);
+    expect(adapter.calls).toHaveLength(0);
+    expect(ended).toEqual(['sessionExpired']);
+  });
+
+  test('no connection to get a token is a network error, not the end of the session', async () => {
+    const ended: string[] = [];
+    const { client } = setup(
+      { data: {} },
+      {
+        getAuthToken: tokens(new Error('auth/network-request-failed')).getAuthToken,
+        onSessionEnded: (reason) => ended.push(reason),
+      },
+    );
+    const error = (await failure(client.get('/users/me'))) as ApiClientError;
+    expect(error.kind).toBe('network');
+    expect(ended).toEqual([]);
+  });
+
+  test('a public request never refreshes nor ends anything', async () => {
+    const ended: string[] = [];
+    const { getAuthToken } = tokens('t');
+    const { client, adapter } = setup(unauthorized, {
+      getAuthToken,
+      onSessionEnded: (reason) => ended.push(reason),
+    });
+    await failure(client.get('/app-config', { authenticated: false }));
+    expect(adapter.calls).toHaveLength(1);
+    expect(getAuthToken).not.toHaveBeenCalled();
+    expect(ended).toEqual([]);
   });
 });
