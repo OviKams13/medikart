@@ -94,7 +94,7 @@ export interface components {
             traceId: string;
         };
         /** @enum {string} */
-        ErrorCode: "UNAUTHENTICATED" | "FORBIDDEN" | "FORBIDDEN_FIELD" | "DOCTOR_ACCOUNT" | "NOT_FOUND" | "VALIDATION_ERROR" | "QUERY_TOO_SHORT" | "RANGE_TOO_LARGE" | "SLOT_TAKEN" | "OUT_OF_WINDOW" | "SLOT_NOT_IN_SCHEDULE" | "LIMIT_REACHED" | "ONE_PER_DAY" | "DOCTOR_NOT_AVAILABLE" | "CANCEL_TOO_LATE" | "INVALID_TRANSITION" | "NOT_COMPLETED" | "ALREADY_REVIEWED" | "SCHEDULE_CONFLICT" | "EXCEPTION_CONFLICT" | "SLOT_DURATION_LOCKED" | "OVERLAPPING_RANGES" | "CROSSES_MIDNIGHT" | "HAS_UPCOMING_APPOINTMENTS" | "EMAIL_EXISTS" | "ALREADY_ACTIVATED" | "FILE_TOO_LARGE" | "UNSUPPORTED_FORMAT" | "RATE_LIMITED" | "APP_VERSION_UNSUPPORTED" | "INTERNAL_ERROR" | "MALFORMED_REQUEST" | "METHOD_NOT_ALLOWED";
+        ErrorCode: "UNAUTHENTICATED" | "FORBIDDEN" | "FORBIDDEN_FIELD" | "DOCTOR_ACCOUNT" | "ACCOUNT_DELETED" | "NOT_FOUND" | "VALIDATION_ERROR" | "QUERY_TOO_SHORT" | "RANGE_TOO_LARGE" | "SLOT_TAKEN" | "OUT_OF_WINDOW" | "SLOT_NOT_IN_SCHEDULE" | "LIMIT_REACHED" | "ONE_PER_DAY" | "DOCTOR_NOT_AVAILABLE" | "CANCEL_TOO_LATE" | "INVALID_TRANSITION" | "NOT_COMPLETED" | "ALREADY_REVIEWED" | "SCHEDULE_CONFLICT" | "EXCEPTION_CONFLICT" | "SLOT_DURATION_LOCKED" | "OVERLAPPING_RANGES" | "CROSSES_MIDNIGHT" | "HAS_UPCOMING_APPOINTMENTS" | "EMAIL_EXISTS" | "PHONE_EXISTS" | "ALREADY_ACTIVATED" | "FILE_TOO_LARGE" | "UNSUPPORTED_FORMAT" | "RATE_LIMITED" | "APP_VERSION_UNSUPPORTED" | "INTERNAL_ERROR" | "MALFORMED_REQUEST" | "METHOD_NOT_ALLOWED";
         UserResponse: {
             id: string;
             /** @enum {string} */
@@ -181,7 +181,7 @@ export interface operations {
                     "*/*": components["schemas"]["UserResponse"];
                 };
             };
-            /** @description No account yet, or deleted account (FORBIDDEN) */
+            /** @description No account yet (FORBIDDEN), or deleted account (ACCOUNT_DELETED) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -223,7 +223,7 @@ export interface operations {
                     "*/*": components["schemas"]["UserResponse"];
                 };
             };
-            /** @description Deleted account, or a sign-in method that cannot create a patient (FORBIDDEN) */
+            /** @description Deleted account (ACCOUNT_DELETED), or a sign-in method that cannot create a patient (FORBIDDEN) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -232,7 +232,7 @@ export interface operations {
                     "*/*": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Another account uses this email (EMAIL_EXISTS) */
+            /** @description Another account uses this email (EMAIL_EXISTS) or this phone number (PHONE_EXISTS) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -274,7 +274,7 @@ export interface operations {
                     "*/*": components["schemas"]["UserResponse"];
                 };
             };
-            /** @description No account yet, or deleted account (FORBIDDEN) */
+            /** @description No account yet (FORBIDDEN), or deleted account (ACCOUNT_DELETED) */
             403: {
                 headers: {
                     [name: string]: unknown;

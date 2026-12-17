@@ -46,7 +46,7 @@ import org.springframework.web.client.RestTemplate;
  *
  * Roles come from {@code users.role} only (see {@link AccountAuthenticationConverter}). Rule 1
  * apart, no token means 401 {@code UNAUTHENTICATED} and a valid token without the right role (or
- * without an account, or with a deleted one) means 403 {@code FORBIDDEN}, both in the single
+ * without an account) means 403 {@code FORBIDDEN} (a deleted account: {@code ACCOUNT_DELETED}, plan 5.14), both in the single
  * error format (plan 4.9). The report is silent on what a person without an account may call;
  * only the account creation is allowed (see the explanations of 5.5).
  */

@@ -2,6 +2,7 @@ import { act } from 'react-test-renderer';
 import { changeLanguage, initI18n } from '../i18n';
 import { en } from '../i18n/en';
 import { fr } from '../i18n/fr';
+import { sessionEnded } from '../app/store';
 import { theme } from '../theme';
 import { LoginScreen, type LoginScreenProps } from './LoginScreen';
 import {
@@ -180,9 +181,23 @@ describe('country picker', () => {
     await press(byTestId(tree, 'country-FR'));
     expect(queryTestId(tree, 'country-picker-list')).toBeUndefined();
     expect(textOf(tree)).toContain('+33');
+    // French rules apply: five digits are too short
+    await type(tree, '12345');
+    await submit(tree);
+    expect(error(tree)?.props.children).toBe(fr.login.errorTooShort);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  test('a valid number of another country is understood but cannot get the code yet (5.14)', async () => {
+    const tree = await show();
+    await open(tree);
+    await search(tree, 'france');
+    await press(byTestId(tree, 'country-FR'));
     await type(tree, '06 12 34 56 78');
     await submit(tree);
-    expect(navigate).toHaveBeenCalledWith('OtpVerification', { phone: '+33612345678' });
+    expect(navigate).not.toHaveBeenCalled();
+    expect(error(tree)?.props.children).toBe(fr.login.errorDrcOnly);
+    expect(textOf(tree)).toContain('+243');
   });
 
   test('a DRC number is refused for another country (Belgium), with the country in the message', async () => {
@@ -234,11 +249,69 @@ describe('country picker', () => {
     expect(queryTestId(tree, 'country-picker-list')).toBeUndefined();
   });
 
-  test('a number typed with +code moves the picker to its country at hand-off', async () => {
+  test('a number typed with +code is read in its own country: a DRC one passes from any picker country', async () => {
+    const tree = await show();
+    await open(tree);
+    await search(tree, 'france');
+    await press(byTestId(tree, 'country-FR'));
+    await type(tree, '+243 812 345 678');
+    await submit(tree);
+    expect(navigate).toHaveBeenCalledWith('OtpVerification', { phone: '+243812345678' });
+    expect(textOf(tree)).toContain('+243');
+  });
+
+  test('a +code number of another country is refused with the DRC-only message, in English too', async () => {
+    const tree = await show();
+    await act(() => changeLanguage('en'));
+    await type(tree, '+33 6 12 34 56 78');
+    await submit(tree);
+    expect(navigate).not.toHaveBeenCalled();
+    expect(error(tree)?.props.children).toBe(en.login.errorDrcOnly);
+  });
+
+  test('the message follows the typing: it goes away when the number becomes a DRC one', async () => {
     const tree = await show();
     await type(tree, '+33 6 12 34 56 78');
     await submit(tree);
-    expect(navigate).toHaveBeenCalledWith('OtpVerification', { phone: '+33612345678' });
-    expect(textOf(tree)).toContain('+33');
+    expect(error(tree)).toBeDefined();
+    await type(tree, '812 345 678');
+    expect(error(tree)).toBeUndefined();
+  });
+
+  describe('why the person is back on the login (5.13, 5.14)', () => {
+    const NOTICE = 'login-notice';
+
+    test('no explanation after a normal start', async () => {
+      const tree = await show();
+      expect(queryTestId(tree, NOTICE)).toBeUndefined();
+    });
+
+    test('a deleted account is told clearly', async () => {
+      const tree = await show();
+      await act(async () => {
+        rendered!.services.store.dispatch(sessionEnded('accountDeleted'));
+      });
+      expect(byTestId(tree, NOTICE).props.children).toBe(fr.errors.ACCOUNT_DELETED);
+      expect(byTestId(tree, NOTICE).props.accessibilityRole).toBe('alert');
+    });
+
+    test('a session that could not be renewed says that the session expired', async () => {
+      const tree = await show();
+      await act(async () => {
+        rendered!.services.store.dispatch(sessionEnded('sessionExpired'));
+      });
+      expect(byTestId(tree, NOTICE).props.children).toBe(fr.errors.UNAUTHENTICATED);
+    });
+
+    test('the explanation goes away when the person starts a new attempt', async () => {
+      const tree = await show();
+      await act(async () => {
+        rendered!.services.store.dispatch(sessionEnded('accountDeleted'));
+      });
+      await type(tree, '812 345 678');
+      await submit(tree);
+      expect(queryTestId(tree, NOTICE)).toBeUndefined();
+      expect(rendered!.services.store.getState().session.notice).toBeNull();
+    });
   });
 });

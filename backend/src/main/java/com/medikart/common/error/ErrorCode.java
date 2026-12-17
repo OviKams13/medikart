@@ -9,6 +9,11 @@ import io.swagger.v3.oas.annotations.media.Schema;
  * <p>{@link #MALFORMED_REQUEST} and {@link #METHOD_NOT_ALLOWED} are not in the report: they cover
  * requests that Spring MVC rejects before any business rule runs (unreadable JSON, a badly
  * formatted date or time, wrong HTTP method).
+ *
+ * <p>{@link #PHONE_EXISTS} (plan 5.6, 5.14) and {@link #ACCOUNT_DELETED} (plan 5.14) are not in the
+ * report either: the first is the phone counterpart of {@code EMAIL_EXISTS}; the second tells a
+ * deleted account from a missing one (both used to be a plain {@code FORBIDDEN}). To add to report
+ * §10.3 in v1.2.
  */
 @Schema(enumAsRef = true)
 public enum ErrorCode {
@@ -17,6 +22,7 @@ public enum ErrorCode {
     FORBIDDEN(403),
     FORBIDDEN_FIELD(403),
     DOCTOR_ACCOUNT(403),
+    ACCOUNT_DELETED(403),
     NOT_FOUND(404),
 
     // Validation
@@ -48,6 +54,7 @@ public enum ErrorCode {
     // Administration
     HAS_UPCOMING_APPOINTMENTS(409),
     EMAIL_EXISTS(409),
+    PHONE_EXISTS(409),
     ALREADY_ACTIVATED(409),
 
     // Files

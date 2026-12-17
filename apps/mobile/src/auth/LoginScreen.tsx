@@ -4,14 +4,16 @@ import { useMemo, useState } from 'react';
 import { Image, View } from 'react-native';
 import { useApiErrorMessage } from '../api';
 import type { AuthStackParamList } from '../app/navigation/types';
+import { noticeDismissed, useAppDispatch, useAppSelector } from '../app/store';
 import { AppText, Button } from '../components';
-import { useLocale, useTranslation } from '../i18n';
+import { useErrorMessage, useLocale, useTranslation } from '../i18n';
 import { useTheme } from '../theme';
 import { AuthArt } from './AuthArt';
 import { AuthScreenLayout } from './AuthLayout';
 import { CountryPicker } from './CountryPicker';
 import { toCountry } from './countries';
 import {
+  canReceiveSms,
   DEFAULT_COUNTRY,
   parseLocalNumber,
   sanitizePhoneInput,
@@ -51,6 +53,10 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
   const apiErrorMessage = useApiErrorMessage();
   const [googleBusy, setGoogleBusy] = useState(false);
   const [googleError, setGoogleError] = useState<string | null>(null);
+  const dispatch = useAppDispatch();
+  const errorText = useErrorMessage();
+  // Why the person is back here without having asked (5.13, 5.14).
+  const notice = useAppSelector((state) => state.session.notice);
 
   // The picker's country always exists in the list: the fallback keeps the type honest.
   const country = useMemo(
@@ -62,21 +68,27 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
   const errorMessage = (() => {
     if (!showError) return undefined;
     if (result.status === 'empty') return t('login.errorEmpty');
-    if (result.status === 'valid') return undefined;
+    // A valid number of a country that cannot receive the code yet (5.14).
+    if (result.status === 'valid') {
+      return canReceiveSms(result.country) ? undefined : t('login.errorDrcOnly');
+    }
     if (result.reason === 'tooShort') return t('login.errorTooShort');
     if (result.reason === 'tooLong') return t('login.errorTooLong');
     return t('login.errorInvalid', { country: country.name });
   })();
 
   const continueWithPhone = () => {
+    dispatch(noticeDismissed());
     setShowError(true);
     if (result.status !== 'valid') return;
+    if (!canReceiveSms(result.country)) return;
     // A number typed with its own `+code` moves the picker to that country.
     if (result.country !== countryCode) setCountryCode(result.country);
     navigation.navigate('OtpVerification', { phone: result.e164 });
   };
 
   const continueWithGoogle = async () => {
+    dispatch(noticeDismissed());
     setGoogleError(null);
     setGoogleBusy(true);
     try {
@@ -95,6 +107,11 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
       <AppText variant="title" align="center" accessibilityRole="header">
         {t('login.title')}
       </AppText>
+      {notice ? (
+        <AppText testID="login-notice" color="danger" align="center" accessibilityRole="alert">
+          {errorText(notice === 'accountDeleted' ? 'ACCOUNT_DELETED' : 'UNAUTHENTICATED')}
+        </AppText>
+      ) : null}
       <PhoneField
         label={t('login.phoneLabel')}
         placeholder={t('login.phonePlaceholder')}

@@ -45,7 +45,10 @@ class ErrorCodeTests {
             Map.entry("INTERNAL_ERROR", 500),
             // not in the report: requests refused by Spring MVC before any business rule
             Map.entry("MALFORMED_REQUEST", 400),
-            Map.entry("METHOD_NOT_ALLOWED", 405));
+            Map.entry("METHOD_NOT_ALLOWED", 405),
+            // not in the report either (plan 5.6 / 5.14): report v1.2
+            Map.entry("PHONE_EXISTS", 409),
+            Map.entry("ACCOUNT_DELETED", 403));
 
     @Test
     void everyCodeOfTheReportHasItsHttpStatus() {

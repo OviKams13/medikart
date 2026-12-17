@@ -199,11 +199,12 @@ class UserProfileTests extends FirebaseApiTest {
     void aPhoneOfAnotherUidNeverGivesAccessToThatAccount() throws Exception {
         postMe(phoneToken("uid-1"), null).andExpect(status().isCreated());
 
-        // same number, new Firebase identity: no code of the report fits, and nothing is re-linked
+        // same number, new Firebase identity: a conflict (plan 5.14), and nothing is re-linked
         postMe(phoneToken("uid-new"), null)
-                .andExpect(status().isInternalServerError())
-                .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PHONE_EXISTS"))
                 .andExpect(jsonPath("$.phone").doesNotExist());
+        assertThat(users.findByFirebaseUid("uid-new")).isEmpty();
         assertThat(users.count()).isEqualTo(1);
     }
 
@@ -213,7 +214,7 @@ class UserProfileTests extends FirebaseApiTest {
 
         postMe(phoneToken("uid-deleted"), null)
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+                .andExpect(jsonPath("$.code").value("ACCOUNT_DELETED"));
 
         assertThat(users.count()).isEqualTo(1);
         assertThat(users.findByFirebaseUid("uid-deleted").orElseThrow().deletedAt())
@@ -304,6 +305,18 @@ class UserProfileTests extends FirebaseApiTest {
     @Test
     void getWithoutAnAccountIsA403() throws Exception {
         mockMvc.perform(get(ME).header("Authorization", bearer(phoneToken("uid-new"))))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+    }
+
+    @Test
+    void getOnADeletedAccountIsToldApartFromAMissingOne() throws Exception {
+        deletedAccount("uid-deleted", UserRole.PATIENT, TestClock.START);
+
+        mockMvc.perform(get(ME).header("Authorization", bearer(phoneToken("uid-deleted"))))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ACCOUNT_DELETED"));
+        mockMvc.perform(get(ME).header("Authorization", bearer(phoneToken("uid-never-seen"))))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"));
     }
@@ -419,8 +432,12 @@ class UserProfileTests extends FirebaseApiTest {
     void patchOnADeletedAccountOrWithoutAccountIsA403() throws Exception {
         deletedAccount("uid-deleted", UserRole.PATIENT, TestClock.START);
 
-        patchMe(phoneToken("uid-deleted"), "{\"displayName\":\"Jane\"}").andExpect(status().isForbidden());
-        patchMe(phoneToken("uid-new"), "{\"displayName\":\"Jane\"}").andExpect(status().isForbidden());
+        patchMe(phoneToken("uid-deleted"), "{\"displayName\":\"Jane\"}")
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ACCOUNT_DELETED"));
+        patchMe(phoneToken("uid-new"), "{\"displayName\":\"Jane\"}")
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
         assertThat(users.findByFirebaseUid("uid-deleted").orElseThrow().displayName())
                 .isNull();
     }

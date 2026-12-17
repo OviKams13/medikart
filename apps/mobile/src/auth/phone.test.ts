@@ -1,5 +1,12 @@
 import { filterCountries, flagEmoji, listCountries, normalizeForSearch } from './countries';
-import { DEFAULT_COUNTRY, dialCodeOf, parseLocalNumber, sanitizePhoneInput } from './phone';
+import {
+  canReceiveSms,
+  DEFAULT_COUNTRY,
+  dialCodeOf,
+  parseLocalNumber,
+  sanitizePhoneInput,
+  SMS_COUNTRIES,
+} from './phone';
 
 describe('parseLocalNumber (EF-03, D1.4-02)', () => {
   test('DRC is the default country, +243', () => {
@@ -121,5 +128,16 @@ describe('countries', () => {
     expect(byCode.map((c) => c.code)).toEqual(['CD']);
     expect(filterCountries(list, '+4').every((c) => c.dialCode.startsWith('+4'))).toBe(true);
     expect(filterCountries(list, 'zzzz')).toEqual([]);
+  });
+});
+
+describe('countries that can receive the code (5.14)', () => {
+  test('only the DRC for now; the picker still lists the others', () => {
+    expect(SMS_COUNTRIES).toEqual(['CD']);
+    expect(canReceiveSms('CD')).toBe(true);
+    for (const other of ['CG', 'FR', 'BE', 'US', 'RW'] as const) {
+      expect(canReceiveSms(other)).toBe(false);
+    }
+    expect(listCountries('fr').map((c) => c.code)).toEqual(expect.arrayContaining(['FR', 'CG']));
   });
 });

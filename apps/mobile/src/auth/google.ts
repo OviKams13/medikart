@@ -55,7 +55,7 @@ export async function signInWithGoogle(webClientId: string | null): Promise<bool
 }
 
 export type GoogleErrorKey =
-  'googleNotConfigured' | 'googlePlayServices' | 'googleNetwork' | 'googleError';
+  'googleNotConfigured' | 'googlePlayServices' | 'googleNetwork' | 'googleDisabled' | 'googleError';
 
 /** The message of a failure that came from Google or Firebase. `null` for a failure of our API. */
 export function googleErrorKey(error: unknown): GoogleErrorKey | null {
@@ -65,5 +65,6 @@ export function googleErrorKey(error: unknown): GoogleErrorKey | null {
   if (code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) return 'googlePlayServices';
   // 7 = Google Play services NETWORK_ERROR.
   if (code === '7' || code === 'auth/network-request-failed') return 'googleNetwork';
+  if (code === 'auth/user-disabled') return 'googleDisabled';
   return 'googleError';
 }

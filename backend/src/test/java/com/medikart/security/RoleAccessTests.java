@@ -117,7 +117,7 @@ class RoleAccessTests extends FirebaseApiTest {
             mockMvc.perform(get(route)
                             .header("Authorization", bearer(token("uid-deleted").build())))
                     .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+                    .andExpect(jsonPath("$.code").value("ACCOUNT_DELETED"));
         }
     }
 

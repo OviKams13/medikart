@@ -36,9 +36,9 @@ describe('translations', () => {
     expect(leaves(fr).sort()).toEqual(leaves(en).sort());
   });
 
-  test('no text is empty, and the 33 error codes are translated in both languages', () => {
+  test('no text is empty, and the 35 error codes are translated in both languages', () => {
     for (const text of [...leaves(en), ...leaves(fr)]) expect(text.length).toBeGreaterThan(0);
-    expect(Object.keys(en.errors)).toHaveLength(33);
+    expect(Object.keys(en.errors)).toHaveLength(35);
     expect(en.errors).toBe(errorMessagesEn);
     expect(fr.errors).toBe(errorMessagesFr);
     expect(Object.keys(fr.errors).sort()).toEqual(Object.keys(en.errors).sort());

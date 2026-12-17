@@ -3,6 +3,7 @@ package com.medikart.security;
 import com.medikart.user.User;
 import com.medikart.user.UserRepository;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.dao.DataAccessException;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
@@ -10,7 +11,6 @@ import org.springframework.security.authentication.InternalAuthenticationService
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Component;
 
 /**
@@ -27,6 +27,9 @@ import org.springframework.stereotype.Component;
  *   <li>the account is deleted ({@code deletedAt} set): it keeps no access.
  * </ul>
  *
+ * The two cases are told apart only by {@link AccountAuthentication#accountDeleted()}, which the
+ * 403 answer uses ({@code ACCOUNT_DELETED} or {@code FORBIDDEN}, plan 5.14).
+ *
  * Such a request is still authenticated (the token is valid), so it reaches the routes that only
  * need a valid token; every other route answers 403 (see {@link SecurityConfig}).
  */
@@ -42,11 +45,12 @@ class AccountAuthenticationConverter implements Converter<Jwt, AbstractAuthentic
     @Override
     public AbstractAuthenticationToken convert(Jwt jwt) {
         try {
-            List<GrantedAuthority> authorities = users.findByFirebaseUid(jwt.getSubject())
-                    .filter(user -> user.deletedAt() == null)
+            Optional<User> account = users.findByFirebaseUid(jwt.getSubject());
+            boolean deleted = account.map(user -> user.deletedAt() != null).orElse(false);
+            List<GrantedAuthority> authorities = account.filter(user -> user.deletedAt() == null)
                     .map(AccountAuthenticationConverter::authorityOf)
                     .orElse(List.of());
-            return new JwtAuthenticationToken(jwt, authorities, jwt.getSubject());
+            return new AccountAuthentication(jwt, authorities, deleted);
         } catch (DataAccessException e) {
             // The database is down: not the token's fault, so not a 401 (see ApiAuthenticationEntryPoint)
             throw new InternalAuthenticationServiceException("The account could not be read", e);

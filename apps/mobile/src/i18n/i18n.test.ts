@@ -37,8 +37,8 @@ describe('translations', () => {
     }
   });
 
-  test('the 33 error codes of the API are all translated', () => {
-    expect(Object.keys(en.errors)).toHaveLength(33);
+  test('the 35 error codes of the API are all translated', () => {
+    expect(Object.keys(en.errors)).toHaveLength(35);
     expect(Object.keys(fr.errors).sort()).toEqual(Object.keys(en.errors).sort());
   });
 

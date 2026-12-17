@@ -99,6 +99,45 @@ test('a refused creation shows the translated error and keeps the screen', async
   expect(session()).not.toBe('signedIn');
 });
 
+test('a phone number used by another account has its own message (5.14)', async () => {
+  const server = await show({
+    create: [
+      {
+        status: 409,
+        data: { code: 'PHONE_EXISTS', message: 'x', details: [], traceId: 'a'.repeat(32) },
+      },
+    ],
+  });
+  await type('Jeanne');
+  await save();
+  expect(textOf(rendered.tree)).toContain(fr.errors.PHONE_EXISTS);
+  expect(textOf(rendered.tree)).toContain('numéro de téléphone');
+  expect(server.calls).toEqual(['POST /users/me']);
+  expect(session()).not.toBe('signedIn');
+});
+
+test('an account deleted in the meantime sends the person back to the login, not to a retry', async () => {
+  const reset = jest.fn();
+  const server = fakeServer({
+    'POST /users/me': [
+      {
+        status: 403,
+        data: { code: 'ACCOUNT_DELETED', message: 'x', details: [], traceId: 'a'.repeat(32) },
+      },
+    ],
+  });
+  rendered = await renderScreen(<ProfileCompletionScreen navigation={{ reset } as never} />, {
+    adapter: server,
+    device: DEVICE,
+  });
+  auth.getAuth.mockReturnValue({ currentUser: { uid: 'u' } } as never); // a token is sent
+  await type('Jeanne');
+  await save();
+  expect(reset).toHaveBeenCalledWith({ index: 0, routes: [{ name: 'Login' }] });
+  expect(rendered.services.store.getState().session.notice).toBe('accountDeleted');
+  expect(session()).not.toBe('signedIn');
+});
+
 test('the name could not be written: saving again repeats both steps', async () => {
   const server = await show({ update: ['offline', ACCOUNT] });
   await type('Jeanne');

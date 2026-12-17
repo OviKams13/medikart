@@ -10,6 +10,7 @@ export const errorMessagesEn = {
   FORBIDDEN: 'You are not allowed to do this.',
   FORBIDDEN_FIELD: 'You are not allowed to change this information.',
   DOCTOR_ACCOUNT: 'A doctor account cannot be deleted from the app.',
+  ACCOUNT_DELETED: 'This account has been deleted. Contact support if you think this is a mistake.',
   NOT_FOUND: 'This item no longer exists or is not available.',
   VALIDATION_ERROR: 'Some information is invalid. Please check the form.',
   QUERY_TOO_SHORT: 'Type a few more letters to search.',
@@ -31,6 +32,8 @@ export const errorMessagesEn = {
   CROSSES_MIDNIGHT: 'A time range cannot go past midnight.',
   HAS_UPCOMING_APPOINTMENTS: 'This cannot be done while upcoming appointments exist.',
   EMAIL_EXISTS: 'An account already uses this email address.',
+  PHONE_EXISTS:
+    'An account already uses this phone number. Sign in with the method you used to create it.',
   ALREADY_ACTIVATED: 'This account is already activated.',
   FILE_TOO_LARGE: 'This file is too large.',
   UNSUPPORTED_FORMAT: 'This file format is not supported.',
@@ -46,6 +49,7 @@ export const errorMessagesFr = {
   FORBIDDEN: "Vous n'êtes pas autorisé à faire cela.",
   FORBIDDEN_FIELD: "Vous n'êtes pas autorisé à modifier cette information.",
   DOCTOR_ACCOUNT: "Un compte médecin ne peut pas être supprimé depuis l'application.",
+  ACCOUNT_DELETED: 'Ce compte a été supprimé. Contactez le support si vous pensez à une erreur.',
   NOT_FOUND: "Cet élément n'existe plus ou n'est pas disponible.",
   VALIDATION_ERROR: 'Certaines informations sont invalides. Vérifiez le formulaire.',
   QUERY_TOO_SHORT: 'Saisissez quelques lettres de plus pour lancer la recherche.',
@@ -67,6 +71,8 @@ export const errorMessagesFr = {
   CROSSES_MIDNIGHT: 'Une plage horaire ne peut pas dépasser minuit.',
   HAS_UPCOMING_APPOINTMENTS: 'Impossible tant que des rendez-vous à venir existent.',
   EMAIL_EXISTS: 'Un compte utilise déjà cette adresse e-mail.',
+  PHONE_EXISTS:
+    'Un compte utilise déjà ce numéro de téléphone. Connectez-vous avec la méthode utilisée pour le créer.',
   ALREADY_ACTIVATED: 'Ce compte est déjà activé.',
   FILE_TOO_LARGE: 'Ce fichier est trop volumineux.',
   UNSUPPORTED_FORMAT: "Ce format de fichier n'est pas pris en charge.",

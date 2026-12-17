@@ -44,11 +44,12 @@ class UserController {
     @ApiResponse(responseCode = "200", description = "The account already existed")
     @ApiResponse(
             responseCode = "403",
-            description = "Deleted account, or a sign-in method that cannot create a patient (FORBIDDEN)",
+            description =
+                    "Deleted account (ACCOUNT_DELETED), or a sign-in method that cannot create a patient (FORBIDDEN)",
             content = @Content(schema = @Schema(implementation = ApiError.class)))
     @ApiResponse(
             responseCode = "409",
-            description = "Another account uses this email (EMAIL_EXISTS)",
+            description = "Another account uses this email (EMAIL_EXISTS) or this phone number (PHONE_EXISTS)",
             content = @Content(schema = @Schema(implementation = ApiError.class)))
     @ApiResponse(
             responseCode = "422",
@@ -71,7 +72,7 @@ class UserController {
     @ApiResponse(responseCode = "200", description = "My account")
     @ApiResponse(
             responseCode = "403",
-            description = "No account yet, or deleted account (FORBIDDEN)",
+            description = "No account yet (FORBIDDEN), or deleted account (ACCOUNT_DELETED)",
             content = @Content(schema = @Schema(implementation = ApiError.class)))
     UserResponse get(@AuthenticationPrincipal Jwt token) {
         return UserResponse.of(service.get(token.getSubject()));
@@ -88,7 +89,7 @@ class UserController {
             content = @Content(schema = @Schema(implementation = ApiError.class)))
     @ApiResponse(
             responseCode = "403",
-            description = "No account yet, or deleted account (FORBIDDEN)",
+            description = "No account yet (FORBIDDEN), or deleted account (ACCOUNT_DELETED)",
             content = @Content(schema = @Schema(implementation = ApiError.class)))
     UserResponse update(@AuthenticationPrincipal Jwt token, @Valid @RequestBody UpdateUserRequest request) {
         return UserResponse.of(service.updateProfile(token.getSubject(), request));
