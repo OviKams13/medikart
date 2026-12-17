@@ -39,9 +39,10 @@ class UserService {
      * one that exists. Idempotent: the Firebase uid is unique (index {@code firebaseUid_unique}), so
      * two calls, or two simultaneous calls, give one account.
      *
-     * @throws ApiException 403 {@code FORBIDDEN} for a deleted account (it is never brought back, and
-     *     no second account is created for the same uid) or a sign-in method that cannot create a
-     *     patient; 409 {@code EMAIL_EXISTS} if another account already uses the email
+     * @throws ApiException 403 {@code ACCOUNT_DELETED} for a deleted account (it is never brought
+     *     back, and no second account is created for the same uid); 403 {@code FORBIDDEN} for a
+     *     sign-in method that cannot create a patient; 409 {@code EMAIL_EXISTS} or {@code
+     *     PHONE_EXISTS} if another account already uses the email or the phone number
      */
     Registration register(FirebaseIdentity identity, CreateUserRequest request) {
         // No body at all: the same answer as a body without the consent
@@ -78,8 +79,11 @@ class UserService {
                 throw new ApiException(ErrorCode.EMAIL_EXISTS, "Another account already uses this email");
             }
             // The phone belongs to the account of another uid, e.g. the Firebase user was removed by hand
-            // and the number signed in again. No code of report §10.3 fits, and re-linking an account on
-            // a phone number alone is unsafe (numbers are reassigned): it stays a logged 500.
+            // and the number signed in again. Re-linking an account on a phone number alone is unsafe
+            // (numbers are reassigned), so it is a conflict (plan 5.14), not a silent merge.
+            if (identity.phone() != null && users.existsByPhone(identity.phone())) {
+                throw new ApiException(ErrorCode.PHONE_EXISTS, "Another account already uses this phone number");
+            }
             throw duplicate;
         }
     }
@@ -134,7 +138,7 @@ class UserService {
 
     private static User requireActive(User user) {
         if (user.deletedAt() != null) {
-            throw new ApiException(ErrorCode.FORBIDDEN, "This account was deleted");
+            throw new ApiException(ErrorCode.ACCOUNT_DELETED, "This account was deleted");
         }
         return user;
     }

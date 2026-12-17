@@ -15,6 +15,15 @@ import {
 /** DRC, +243: preselected (report EF-03). */
 export const DEFAULT_COUNTRY: CountryCode = 'CD';
 
+/**
+ * Countries whose numbers can receive the code for now (5.14, decision of Bebe): the DRC only,
+ * because SMS delivery is tested and paid for there. Other countries stay in the picker. Add a
+ * country here when its delivery is tested.
+ */
+export const SMS_COUNTRIES: readonly CountryCode[] = ['CD'];
+
+export const canReceiveSms = (country: CountryCode): boolean => SMS_COUNTRIES.includes(country);
+
 export type PhoneInvalidReason = 'tooShort' | 'tooLong' | 'invalid';
 
 export type PhoneInputResult =

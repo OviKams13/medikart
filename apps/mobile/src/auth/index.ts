@@ -12,3 +12,6 @@ export { OtpVerificationScreen } from './OtpVerificationScreen';
 export { ProfileCompletionScreen } from './ProfileCompletionScreen';
 export { getFirebaseProjectId } from './firebase';
 export { GoogleWebClientIdContext } from './googleConfig';
+export { restoreAuthSession, RESTORE_DEADLINE_MS } from './session';
+export { useAuthWatch, useLogout } from './useLogout';
+export { signOutEverywhere } from './firebase';

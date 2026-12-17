@@ -88,8 +88,11 @@ export const fr: Translation = {
     errorTooShort: 'Ce numéro est trop court.',
     errorTooLong: 'Ce numéro est trop long.',
     errorInvalid: "Ce numéro n'est pas valide pour {{country}}.",
+    errorDrcOnly:
+      'Pour le moment, seuls les numéros de la RD Congo (+243) peuvent recevoir le code de vérification.',
     googleNotConfigured:
       "La connexion Google n'est pas configurée dans cette version de l'application.",
+    googleDisabled: 'Ce compte Google ne peut pas se connecter. Contactez le support.',
     googlePlayServices: 'La connexion Google nécessite des services Google Play à jour.',
     googleNetwork: 'Pas de connexion. Vérifiez votre réseau et réessayez.',
     googleError: "La connexion Google n'a pas abouti. Veuillez réessayer.",
@@ -105,6 +108,13 @@ export const fr: Translation = {
     errorTooMany: 'Trop de tentatives. Veuillez réessayer plus tard.',
     errorNetwork: 'Pas de connexion. Vérifiez votre réseau et réessayez.',
     errorGeneric: "La vérification n'a pas abouti. Veuillez réessayer.",
+    errorInvalidNumber:
+      "Ce numéro de téléphone n'est pas valide. Revenez en arrière pour le vérifier.",
+    errorDisabled: 'Ce compte a été désactivé. Contactez le support.',
+  },
+  settings: {
+    logout: 'Se déconnecter',
+    loggingOut: 'Déconnexion en cours',
   },
   profileCompletion: {
     intro: 'Indiquez votre nom. Votre médecin le verra sur vos rendez-vous.',

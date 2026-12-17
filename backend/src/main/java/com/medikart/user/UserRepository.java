@@ -11,4 +11,7 @@ public interface UserRepository extends MongoRepository<User, String> {
 
     /** Whether an account already uses this email (lowercase), deleted or not. */
     boolean existsByEmail(String email);
+
+    /** Whether an account already uses this phone number (E.164), deleted or not. */
+    boolean existsByPhone(String phone);
 }

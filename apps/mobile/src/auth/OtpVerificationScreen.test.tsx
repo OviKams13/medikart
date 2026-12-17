@@ -159,6 +159,9 @@ test.each([
   ['auth/session-expired', fr.otp.errorExpired],
   ['auth/too-many-requests', fr.otp.errorTooMany],
   ['auth/network-request-failed', fr.otp.errorNetwork],
+  ['auth/missing-verification-code', fr.otp.errorWrongCode],
+  ['auth/invalid-phone-number', fr.otp.errorInvalidNumber],
+  ['auth/user-disabled', fr.otp.errorDisabled],
   ['auth/internal-error', fr.otp.errorGeneric],
 ])('%s has its own message', async (code, message) => {
   auth.signInWithCredential.mockRejectedValueOnce(firebaseError(code));
@@ -166,6 +169,43 @@ test.each([
   await type('123456');
   expect(textOf(tree())).toContain(message);
   expect(session()).not.toBe('signedIn');
+});
+
+const DELETED: Reply = {
+  status: 403,
+  data: { code: 'ACCOUNT_DELETED', message: 'x', details: [], traceId: 'a'.repeat(32) },
+};
+
+test('a deleted account is not "no account": signed out, the login explains it, no profile completion (5.14)', async () => {
+  await show([DELETED]);
+  auth.getAuth.mockReturnValue({ currentUser: { uid: 'u' } } as never); // a token is sent
+  await type('123456');
+  await wait(100);
+  expect(navigation.reset).toHaveBeenCalledTimes(1);
+  expect(navigation.reset).toHaveBeenCalledWith({ index: 0, routes: [{ name: 'Login' }] });
+  expect(rendered.services.store.getState().session).toEqual({
+    status: 'restoring',
+    notice: 'accountDeleted',
+  });
+  expect(auth.signOut).toHaveBeenCalled();
+  expect(session()).not.toBe('signedIn');
+});
+
+test('a server error right after the code is not a deleted account: retry, session kept', async () => {
+  await show([
+    {
+      status: 500,
+      data: { code: 'INTERNAL_ERROR', message: 'x', details: [], traceId: 'a'.repeat(32) },
+    },
+    ACCOUNT,
+  ]);
+  await type('123456');
+  await wait(100);
+  expect(textOf(tree())).toContain(fr.errors.INTERNAL_ERROR);
+  expect(rendered.services.store.getState().session.notice).toBeNull();
+  await press(byTestId(tree(), 'otp-account-retry'));
+  await wait(10);
+  expect(session()).toBe('signedIn');
 });
 
 test('a wrong code empties the boxes; a new one can be typed', async () => {

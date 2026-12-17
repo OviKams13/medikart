@@ -1,6 +1,7 @@
 import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import BootSplash from 'react-native-bootsplash';
 import { useTheme } from '../theme';
+import { useAuthWatch } from '../auth';
 import { DevMenu } from './DevMenu';
 import { navigationRef, RootNavigator } from './navigation';
 import { useAppSelector } from './store';
@@ -11,6 +12,7 @@ export function AppShell() {
   const theme = useTheme();
   const sessionStatus = useAppSelector((state) => state.session.status);
   const { updateRequired } = useStartup();
+  useAuthWatch();
   const navigationTheme = {
     ...DefaultTheme,
     colors: {

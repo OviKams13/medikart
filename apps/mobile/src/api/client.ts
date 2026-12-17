@@ -4,17 +4,37 @@ import { API_PREFIX } from './config';
 import { ApiClientError, toApiClientError } from './errors';
 
 /**
- * HOOK POINT for point 5 (login). Returns the Firebase ID token to send as `Authorization: Bearer`,
- * or nothing when nobody is signed in. Point 5 supplies it (and adds the forced refresh + one
- * retry on a 401, report §12). There is no token before that: the client sends none.
+ * Gives the Firebase ID token to send as `Authorization: Bearer`, or nothing when nobody is signed
+ * in. `forceRefresh` asks Firebase for a new token instead of the cached one (used once after a
+ * 401, report §12). It throws `SessionLostError` when Firebase says the session is over (account
+ * disabled, refresh token revoked), and any other error for a failure that may pass (no network).
  */
-export type AuthTokenProvider = () => Promise<string | null | undefined>;
+export type AuthTokenProvider = (options?: {
+  forceRefresh?: boolean;
+}) => Promise<string | null | undefined>;
+
+/** The Firebase session cannot be used any more: the person has to sign in again. */
+export class SessionLostError extends Error {
+  constructor() {
+    super('The sign-in session is over.');
+    this.name = 'SessionLostError';
+  }
+}
+
+/** Why the client ended the session (5.13, 5.14). Messages come from the matching error codes. */
+export type SessionEndReason = 'sessionExpired' | 'accountDeleted';
 
 export type ApiClientOptions = {
   /** Server address without path, e.g. `http://10.0.2.2:8080` (see `resolveApiBaseUrl`). */
   baseUrl: string;
   timeoutMs?: number;
   getAuthToken?: AuthTokenProvider;
+  /**
+   * Called when the person has to be signed out: a 401 that a forced token refresh and one retry
+   * did not fix (5.13), or a deleted account (5.14). Never called for a 500, a timeout or a lost
+   * connection: those keep the session (report EF-07, decision of 5.4).
+   */
+  onSessionEnded?: (reason: SessionEndReason) => void;
   /** Current app language, sent as `Accept-Language` (report §10.1). */
   getLanguage?: () => string;
   /** Called with a new clock offset (ms) measured from the `Date` header of a response. */
@@ -58,16 +78,89 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     adapter: options.adapter,
   });
 
+  /** What the person sees when their session is over, as the single error format would say it. */
+  const sessionLost = () =>
+    new ApiClientError({
+      kind: 'api',
+      status: 401,
+      apiError: {
+        code: 'UNAUTHENTICATED',
+        message: 'The session is over',
+        details: [],
+        traceId: '',
+      },
+    });
+
   async function request<T>(
     config: AxiosRequestConfig,
     requestOptions?: RequestOptions,
+  ): Promise<T> {
+    const authenticated = requestOptions?.authenticated !== false && !!options.getAuthToken;
+    let tokenSent = false;
+    try {
+      return await attempt<T>(config, requestOptions, undefined, (sent) => (tokenSent = sent));
+    } catch (caught) {
+      if (!(caught instanceof ApiClientError)) throw caught;
+      if (authenticated && tokenSent && caught.code === 'ACCOUNT_DELETED') {
+        options.onSessionEnded?.('accountDeleted');
+      }
+      if (!(authenticated && tokenSent && caught.status === 401)) throw caught;
+      // 401 with a token: Firebase may simply have a stale one. Ask for a new one, try once more.
+      let fresh: string | null | undefined;
+      try {
+        fresh = await options.getAuthToken!({ forceRefresh: true });
+      } catch (refreshError) {
+        // The refresh itself failed. Session over, or no network: only the first signs out.
+        if (refreshError instanceof SessionLostError) {
+          options.onSessionEnded?.('sessionExpired');
+          throw sessionLost();
+        }
+        throw new ApiClientError({ kind: 'network' });
+      }
+      if (!fresh) {
+        options.onSessionEnded?.('sessionExpired');
+        throw caught;
+      }
+      try {
+        return await attempt<T>(config, requestOptions, fresh, () => undefined);
+      } catch (second) {
+        if (second instanceof ApiClientError) {
+          if (second.status === 401) options.onSessionEnded?.('sessionExpired');
+          if (second.code === 'ACCOUNT_DELETED') options.onSessionEnded?.('accountDeleted');
+        }
+        throw second;
+      }
+    }
+  }
+
+  /** One HTTP round trip. `token` replaces the provider's token (the retry after a 401). */
+  async function attempt<T>(
+    config: AxiosRequestConfig,
+    requestOptions: RequestOptions | undefined,
+    token: string | undefined,
+    onTokenSent: (sent: boolean) => void,
   ): Promise<T> {
     const headers: Record<string, string> = { ...requestOptions?.headers };
     const language = options.getLanguage?.();
     if (language) headers['Accept-Language'] = language;
     if (requestOptions?.authenticated !== false && options.getAuthToken) {
-      const token = await options.getAuthToken();
-      if (token) headers.Authorization = `Bearer ${token}`;
+      let bearer = token;
+      if (bearer === undefined) {
+        try {
+          bearer = (await options.getAuthToken()) ?? undefined;
+        } catch (providerError) {
+          if (providerError instanceof SessionLostError) {
+            options.onSessionEnded?.('sessionExpired');
+            throw sessionLost();
+          }
+          // Could not get a token (no network to refresh it): not a reason to sign out.
+          throw new ApiClientError({ kind: 'network' });
+        }
+      }
+      if (bearer) {
+        headers.Authorization = `Bearer ${bearer}`;
+        onTokenSent(true);
+      }
     }
 
     const sentAtMs = systemNowMs();

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useAppConfig } from '../../api';
+import { useApiClient, useAppConfig } from '../../api';
 import { sessionStatusChanged, useAppDispatch, useAppSelector, type SessionStatus } from '../store';
 import { restoreSession } from './restoreSession';
 import { INSTALLED_VERSION, isBelowMinimum } from './version';
@@ -27,6 +27,7 @@ export function useStartup(installedVersion: string = INSTALLED_VERSION): Startu
   const status = useAppSelector((state) => state.session.status);
   const hydrated = useAppSelector((state) => state.device.hydrated);
   const config = useAppConfig();
+  const client = useApiClient();
   const [deadlinePassed, setDeadlinePassed] = useState(false);
   const [restored, setRestored] = useState<Exclude<SessionStatus, 'restoring'> | null>(null);
   const handedOver = useRef(false);
@@ -38,12 +39,14 @@ export function useStartup(installedVersion: string = INSTALLED_VERSION): Startu
 
   useEffect(() => {
     let active = true;
-    restoreSession().then((result) => {
+    restoreSession(client).then((result) => {
       if (active) setRestored(result);
     });
     return () => {
       active = false;
     };
+    // Once per launch: the client is created once with the services.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const configSettled = config.isSuccess || config.isError || deadlinePassed;

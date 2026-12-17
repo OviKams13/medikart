@@ -1,8 +1,10 @@
 import { getAuth } from '@react-native-firebase/auth';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { getTimeZone } from 'react-native-localize';
-import { useApiClient, useApiErrorMessage } from '../api';
+import { ApiClientError, useApiClient, useApiErrorMessage } from '../api';
+import type { AuthStackParamList } from '../app/navigation/types';
 import { sessionStatusChanged, useAppDispatch, useAppSelector } from '../app/store';
 import { AppText, Button, ScreenContainer, TextField } from '../components';
 import { useLocale, useTranslation } from '../i18n';
@@ -16,9 +18,15 @@ import { isValidName, NAME_MAX_LENGTH, suggestedName } from './profileName';
  * for the photo upload endpoint (image storage).
  *
  * Saving creates the account (with the consent given on this phone, 5.8) and then writes the name.
- * Both steps can be repeated: the creation returns the existing account.
+ * Both steps can be repeated: the creation returns the existing account. A phone number or an
+ * email that another account already uses (`PHONE_EXISTS`, `EMAIL_EXISTS`, 5.14) is shown with its
+ * own message (translated from the code).
  */
-export function ProfileCompletionScreen() {
+export function ProfileCompletionScreen({
+  navigation,
+}: {
+  navigation?: Pick<NativeStackNavigationProp<AuthStackParamList>, 'reset'>;
+}) {
   const theme = useTheme();
   const { t } = useTranslation();
   const locale = useLocale();
@@ -46,6 +54,11 @@ export function ProfileCompletionScreen() {
       await updateMyAccount(client, { displayName: name.trim() });
       dispatch(sessionStatusChanged('signedIn'));
     } catch (caught) {
+      // Deleted in the meantime: the client has signed the person out; the login explains it.
+      if (caught instanceof ApiClientError && caught.code === 'ACCOUNT_DELETED' && navigation) {
+        navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
+        return;
+      }
       setError(apiErrorMessage(caught));
       setSaving(false);
     }

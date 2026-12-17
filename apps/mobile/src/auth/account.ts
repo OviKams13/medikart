@@ -8,8 +8,8 @@ import { ApiClientError, type ApiClient } from '../api';
 
 /**
  * `GET /users/me`. `null` when there is no account yet: the server answers 403 `FORBIDDEN` to a
- * valid token without an account. It answers the same for a deleted account, which the account
- * creation then refuses with the same code.
+ * valid token without an account. A deleted account is a different answer, 403 `ACCOUNT_DELETED`
+ * (5.14), thrown like any other error: it must never be mistaken for "no account yet".
  */
 export async function fetchMyAccount(client: ApiClient): Promise<UserResponse | null> {
   try {

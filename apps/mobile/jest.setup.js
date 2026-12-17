@@ -15,7 +15,11 @@ jest.mock('@react-native-firebase/app', () => ({
 }));
 jest.mock('@react-native-firebase/auth', () => ({
   getAuth: jest.fn(() => ({ currentUser: null })),
-  onAuthStateChanged: jest.fn(() => jest.fn()),
+  // Answers at once, like Firebase does with the person it restored: by default, nobody.
+  onAuthStateChanged: jest.fn((auth, listener) => {
+    listener?.(auth?.currentUser ?? null);
+    return jest.fn();
+  }),
   onIdTokenChanged: jest.fn(() => jest.fn()),
   signInWithPhoneNumber: jest.fn(() => Promise.resolve({ verificationId: 'test-verification' })),
   verifyPhoneNumber: jest.fn(() => ({ on: jest.fn() })),
