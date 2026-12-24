@@ -32,6 +32,46 @@ export interface paths {
         patch: operations["update"];
         trace?: never;
     };
+    "/api/v1/symptoms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The symptoms
+         * @description Active symptoms in chip order, translated.
+         */
+        get: operations["symptoms"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The specialties
+         * @description Active specialties in display order, translated.
+         */
+        get: operations["specialties"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -44,6 +84,63 @@ export interface paths {
          * @description Public. 200 UP when the server and MongoDB work, 503 DOWN otherwise.
          */
         get: operations["health"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/doctors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the doctors
+         * @description Top order: rated doctors first by rating, then by years of experience. Optional filters: symptom (its related specialties) and specialty.
+         */
+        get: operations["list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/doctors/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A doctor's profile */
+        get: operations["profile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/doctors/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search the doctors
+         * @description At least 2 characters. Name prefix matches first, then whole words of names, specialties and symptoms (French or English). Accents and case are ignored.
+         */
+        get: operations["search"];
         put?: never;
         post?: never;
         delete?: never;
@@ -125,8 +222,79 @@ export interface components {
             /** @example Africa/Kinshasa */
             timezone?: string;
         };
+        SymptomResponse: {
+            code: string;
+            label: string;
+            emoji?: string | null;
+            specialtyCodes: string[];
+        };
+        SpecialtyResponse: {
+            code: string;
+            label: string;
+            icon?: string | null;
+        };
         HealthResponse: {
             status: string;
+        };
+        DoctorSummaryResponse: {
+            id: string;
+            fullName: string;
+            specialty: components["schemas"]["SpecialtyRef"];
+            clinicName?: string | null;
+            photoUrl?: string | null;
+            /** Format: int32 */
+            yearsExperience?: number | null;
+            /** Format: double */
+            ratingAvg?: number | null;
+            /** Format: int32 */
+            reviewsCount: number;
+            fee: components["schemas"]["Money"];
+        };
+        Money: {
+            /** Format: int32 */
+            amount: number;
+            /** @enum {string} */
+            currency: "USD" | "CDF";
+        };
+        PageResponseDoctorSummaryResponse: {
+            items: components["schemas"]["DoctorSummaryResponse"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            hasNext: boolean;
+        };
+        SpecialtyRef: {
+            code: string;
+            label: string;
+        };
+        ClinicResponse: {
+            id: string;
+            name: string;
+            addressLine?: string | null;
+            city?: string | null;
+            country?: string | null;
+            phone?: string | null;
+        };
+        DoctorProfileResponse: {
+            id: string;
+            fullName: string;
+            specialty: components["schemas"]["SpecialtyRef"];
+            clinic?: components["schemas"]["ClinicResponse"];
+            photoUrl?: string | null;
+            about?: string | null;
+            /** Format: int32 */
+            yearsExperience?: number | null;
+            fee: components["schemas"]["Money"];
+            timezone: string;
+            /** Format: int32 */
+            slotDurationMin: number;
+            /** Format: int32 */
+            patientsCount: number;
+            /** Format: double */
+            ratingAvg?: number | null;
+            /** Format: int32 */
+            reviewsCount: number;
         };
         AppConfigResponse: {
             minimumVersion?: string;
@@ -156,7 +324,15 @@ export type ApiError = components['schemas']['ApiError'];
 export type ErrorCode = components['schemas']['ErrorCode'];
 export type UserResponse = components['schemas']['UserResponse'];
 export type UpdateUserRequest = components['schemas']['UpdateUserRequest'];
+export type SymptomResponse = components['schemas']['SymptomResponse'];
+export type SpecialtyResponse = components['schemas']['SpecialtyResponse'];
 export type HealthResponse = components['schemas']['HealthResponse'];
+export type DoctorSummaryResponse = components['schemas']['DoctorSummaryResponse'];
+export type Money = components['schemas']['Money'];
+export type PageResponseDoctorSummaryResponse = components['schemas']['PageResponseDoctorSummaryResponse'];
+export type SpecialtyRef = components['schemas']['SpecialtyRef'];
+export type ClinicResponse = components['schemas']['ClinicResponse'];
+export type DoctorProfileResponse = components['schemas']['DoctorProfileResponse'];
 export type AppConfigResponse = components['schemas']['AppConfigResponse'];
 export type LegalLinks = components['schemas']['LegalLinks'];
 export type Support = components['schemas']['Support'];
@@ -294,6 +470,50 @@ export interface operations {
             };
         };
     };
+    symptoms: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Accept-Language"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SymptomResponse"][];
+                };
+            };
+        };
+    };
+    specialties: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Accept-Language"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SpecialtyResponse"][];
+                };
+            };
+        };
+    };
     health: {
         parameters: {
             query?: never;
@@ -310,6 +530,111 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["HealthResponse"];
+                };
+            };
+        };
+    };
+    list: {
+        parameters: {
+            query?: {
+                symptom?: string;
+                specialty?: string;
+                sort?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: {
+                "Accept-Language"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of doctors */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseDoctorSummaryResponse"];
+                };
+            };
+            /** @description Invalid page, size or sort (VALIDATION_ERROR) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    profile: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Accept-Language"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The profile */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DoctorProfileResponse"];
+                };
+            };
+            /** @description Unknown or unlisted doctor (NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    search: {
+        parameters: {
+            query: {
+                q: string;
+                page?: number;
+                size?: number;
+            };
+            header?: {
+                "Accept-Language"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of doctors */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseDoctorSummaryResponse"];
+                };
+            };
+            /** @description Fewer than 2 characters (QUERY_TOO_SHORT) or invalid parameter (VALIDATION_ERROR) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiError"];
                 };
             };
         };

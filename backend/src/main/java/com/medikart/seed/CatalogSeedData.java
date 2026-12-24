@@ -6,9 +6,6 @@ import com.medikart.doctor.Currency;
 import com.medikart.doctor.Doctor;
 import com.medikart.doctor.Money;
 import com.medikart.doctor.SlotDuration;
-import com.medikart.reference.LocalizedLabel;
-import com.medikart.reference.Specialty;
-import com.medikart.reference.Symptom;
 import com.medikart.user.AuthProvider;
 import com.medikart.user.User;
 import com.medikart.user.UserLocale;
@@ -29,7 +26,8 @@ import java.util.List;
  *       domain reserved by RFC 2606 that can never be registered, so no mailbox can exist.
  * </ul>
  *
- * Specialties and symptoms are the initial reference data of ERD §3 (E3, E4).
+ * The specialties and symptoms the doctors refer to are not seed data: the migration {@code
+ * _0007} creates them in every environment.
  */
 final class CatalogSeedData {
 
@@ -49,28 +47,6 @@ final class CatalogSeedData {
             boolean verified,
             boolean active,
             String about) {}
-
-    static List<Specialty> specialties() {
-        return List.of(
-                specialty(1, "GENERAL_MEDICINE", "Médecine générale", "General medicine", "stethoscope"),
-                specialty(2, "PULMONOLOGY", "Pneumologie", "Pulmonology", "lungs"),
-                specialty(3, "NEUROLOGY", "Neurologie", "Neurology", "brain"),
-                specialty(4, "GASTROENTEROLOGY", "Gastro-entérologie", "Gastroenterology", "stomach"),
-                specialty(5, "DERMATOLOGY", "Dermatologie", "Dermatology", "skin"),
-                specialty(6, "PEDIATRICS", "Pédiatrie", "Pediatrics", "baby"),
-                specialty(7, "GYNECOLOGY", "Gynécologie", "Gynecology", "female"),
-                specialty(8, "CARDIOLOGY", "Cardiologie", "Cardiology", "heart"),
-                specialty(9, "DENTISTRY", "Dentisterie", "Dentistry", "tooth"),
-                specialty(10, "OPHTHALMOLOGY", "Ophtalmologie", "Ophthalmology", "eye"));
-    }
-
-    static List<Symptom> symptoms() {
-        return List.of(
-                symptom(1, "FEVER", "Fièvre", "Fever", "🤒", "GENERAL_MEDICINE"),
-                symptom(2, "COUGH", "Toux", "Cough", "😷", "GENERAL_MEDICINE", "PULMONOLOGY"),
-                symptom(3, "HEADACHE", "Mal de tête", "Headache", "🤕", "GENERAL_MEDICINE", "NEUROLOGY"),
-                symptom(4, "NAUSEA", "Nausées", "Nausea", "🤢", "GENERAL_MEDICINE", "GASTROENTEROLOGY"));
-    }
 
     /** Five invented clinics in real Lubumbashi neighbourhoods. */
     static List<Clinic> clinics(Instant now) {
@@ -291,15 +267,6 @@ final class CatalogSeedData {
                         doctor.active(),
                         now)
                 .withId(SeedIds.doctor(doctor.number()));
-    }
-
-    private static Specialty specialty(int number, String code, String fr, String en, String icon) {
-        return new Specialty(SeedIds.specialty(number), code, new LocalizedLabel(fr, en), icon, true, number);
-    }
-
-    private static Symptom symptom(int number, String code, String fr, String en, String emoji, String... specialties) {
-        return new Symptom(
-                SeedIds.symptom(number), code, new LocalizedLabel(fr, en), emoji, List.of(specialties), true, number);
     }
 
     private static Clinic clinic(int number, String name, String line, Instant now) {

@@ -11,6 +11,9 @@ public interface SymptomRepository extends MongoRepository<Symptom, String> {
 
     boolean existsByCode(String code);
 
+    /** The symptoms offered as filter chips, in chip order. */
+    List<Symptom> findByIsActiveTrueOrderBySortOrderAscCodeAsc();
+
     /** The symptoms related to a specialty (multikey index on {@code specialtyCodes}). */
     List<Symptom> findBySpecialtyCodesContaining(String specialtyCode);
 }

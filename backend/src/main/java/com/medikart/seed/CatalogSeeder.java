@@ -4,10 +4,6 @@ import com.medikart.clinic.Clinic;
 import com.medikart.clinic.ClinicRepository;
 import com.medikart.doctor.Doctor;
 import com.medikart.doctor.DoctorRepository;
-import com.medikart.reference.Specialty;
-import com.medikart.reference.SpecialtyRepository;
-import com.medikart.reference.Symptom;
-import com.medikart.reference.SymptomRepository;
 import com.medikart.user.User;
 import com.medikart.user.UserRepository;
 import java.time.Clock;
@@ -22,8 +18,8 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Component;
 
 /**
- * Loads the fictional catalog (plan 6.5): specialties, symptoms, clinics, doctors, and the
- * placeholder account each doctor needs.
+ * Loads the fictional catalog (plan 6.5): clinics, doctors, and the placeholder account each
+ * doctor needs. The specialties and symptoms come from the migration {@code _0007}.
  *
  * <ul>
  *   <li><b>Off by default.</b> The bean exists only when {@code medikart.seed.enabled=true}. No
@@ -43,8 +39,6 @@ public class CatalogSeeder {
 
     private static final Logger log = LoggerFactory.getLogger(CatalogSeeder.class);
 
-    private final SpecialtyRepository specialties;
-    private final SymptomRepository symptoms;
     private final ClinicRepository clinics;
     private final UserRepository users;
     private final DoctorRepository doctors;
@@ -53,15 +47,7 @@ public class CatalogSeeder {
     private int created;
     private int skipped;
 
-    CatalogSeeder(
-            SpecialtyRepository specialties,
-            SymptomRepository symptoms,
-            ClinicRepository clinics,
-            UserRepository users,
-            DoctorRepository doctors,
-            Clock clock) {
-        this.specialties = specialties;
-        this.symptoms = symptoms;
+    CatalogSeeder(ClinicRepository clinics, UserRepository users, DoctorRepository doctors, Clock clock) {
         this.clinics = clinics;
         this.users = users;
         this.doctors = doctors;
@@ -81,16 +67,6 @@ public class CatalogSeeder {
         skipped = 0;
         Instant now = clock.instant();
 
-        for (Specialty specialty : CatalogSeedData.specialties()) {
-            insertIfAbsent(
-                    () -> specialties.existsById(specialty.id()) || specialties.existsByCode(specialty.code()),
-                    () -> specialties.insert(specialty));
-        }
-        for (Symptom symptom : CatalogSeedData.symptoms()) {
-            insertIfAbsent(
-                    () -> symptoms.existsById(symptom.id()) || symptoms.existsByCode(symptom.code()),
-                    () -> symptoms.insert(symptom));
-        }
         for (Clinic clinic : CatalogSeedData.clinics(now)) {
             insertIfAbsent(() -> clinics.existsById(clinic.id()), () -> clinics.insert(clinic));
         }

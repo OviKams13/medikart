@@ -99,6 +99,13 @@ class OpenApiTests {
     }
 
     @Test
+    void theReferenceDataRoutesAreDocumented() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(jsonPath("$.paths['/api/v1/specialties'].get").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/symptoms'].get").exists());
+    }
+
+    @Test
     void swaggerUiIsServed() throws Exception {
         mockMvc.perform(get("/swagger-ui.html")).andExpect(status().is3xxRedirection());
         mockMvc.perform(get("/swagger-ui/index.html")).andExpect(status().isOk());

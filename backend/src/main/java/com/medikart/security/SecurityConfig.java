@@ -41,6 +41,7 @@ import org.springframework.web.client.RestTemplate;
  *       an account yet can call: it creates the account.
  *   <li>{@code /users/me/**}: an existing, not deleted account, any role.
  *   <li>{@code /doctor/me/**}: role DOCTOR. {@code /admin/**} and {@code /actuator/**}: role ADMIN.
+ *   <li>{@code GET /specialties} and {@code GET /symptoms} (plan 6.7): an account, any role.
  *   <li>Every other route (the patient routes): role PATIENT.
  * </ol>
  *
@@ -97,6 +98,10 @@ class SecurityConfig {
                     requests.requestMatchers(ApiPaths.BASE + "/doctor/me/**").hasRole(UserRole.DOCTOR.name());
                     requests.requestMatchers(ApiPaths.BASE + "/admin/**", "/actuator/**")
                             .hasRole(UserRole.ADMIN.name());
+                    // Plan 6.7: reference data, shared by the three spaces
+                    requests.requestMatchers(
+                                    HttpMethod.GET, ApiPaths.BASE + "/specialties", ApiPaths.BASE + "/symptoms")
+                            .hasAnyRole(UserRole.PATIENT.name(), UserRole.DOCTOR.name(), UserRole.ADMIN.name());
                     requests.anyRequest().hasRole(UserRole.PATIENT.name());
                 })
                 .build();

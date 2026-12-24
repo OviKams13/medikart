@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.medikart.TestcontainersConfiguration;
+import com.medikart.common.migration.changes._0007__ReferenceData;
 import com.medikart.reference.LocalizedLabel;
 import com.medikart.reference.Specialty;
 import com.medikart.reference.SpecialtyRepository;
@@ -47,11 +48,17 @@ class DoctorRepositoryTests {
 
     // deleteAll, never drop: dropping a collection would also drop the migration's indexes
     @BeforeEach
-    @AfterEach
     void clear() {
         doctors.deleteAll();
         symptoms.deleteAll();
         specialties.deleteAll();
+    }
+
+    // The database is shared with the other tests: give back the reference data of _0007.
+    @AfterEach
+    void restoreReferenceData() {
+        clear();
+        new _0007__ReferenceData().apply(mongoTemplate.getDb());
     }
 
     @BeforeEach
