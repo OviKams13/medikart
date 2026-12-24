@@ -30,7 +30,8 @@ export type TabParamList = {
 export type AppStackParamList = {
   Tabs: NavigatorScreenParams<TabParamList> | undefined;
   Search: undefined;
-  Doctors: { symptomId?: string } | undefined;
+  /** `symptomCode`: the chip selected on the home screen (6.10), if any. */
+  Doctors: { symptomCode?: string } | undefined;
   DoctorProfile: { doctorId: string };
   BookingStep1: { doctorId: string };
   BookingStep2: { doctorId: string };

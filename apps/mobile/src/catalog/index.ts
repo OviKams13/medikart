@@ -3,4 +3,7 @@
  * Its screens, hooks, API calls and state live in this folder; other features import it only
  * through this file.
  */
-export { HomeScreen, SearchScreen, DoctorsScreen, DoctorProfileScreen } from './screens';
+export { HomeScreen } from './HomeScreen';
+export { SearchScreen } from './SearchScreen';
+export { DoctorsScreen } from './DoctorsScreen';
+export { DoctorProfileScreen } from './screens';

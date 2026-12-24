@@ -39,6 +39,8 @@ export const sizes = {
   heroMin: 220,
   /** Flag column of the country picker. */
   flag: 32,
+  /** Doctor cards (6.9, 6.12): width in the horizontal list, height of the photo area. */
+  doctorCard: { width: 164, photo: 140 },
   /** Shapes of the illustrations (5.7, 5.9): built from the theme, no image file. */
   art: {
     disc: 200,
