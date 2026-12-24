@@ -18,6 +18,7 @@ describe('store', () => {
       session: { status: 'restoring', notice: null },
       clock: { offsetMs: null },
       device: { hydrated: false, onboardingSeen: false, consent: null },
+      search: { recent: [], hydrated: false, cleared: false },
     });
   });
 

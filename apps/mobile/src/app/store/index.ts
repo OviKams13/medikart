@@ -20,6 +20,13 @@ export {
   type PersistedDeviceState,
 } from './deviceSlice';
 export {
+  MAX_RECENT_SEARCHES,
+  recentSearchesCleared,
+  searchSubmitted,
+  type SearchState,
+} from './searchSlice';
+export { attachRecentSearches, RECENT_SEARCHES_KEY } from './searchPersistence';
+export {
   attachPersistence,
   DEVICE_STATE_KEY,
   readDeviceState,
