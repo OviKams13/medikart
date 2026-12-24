@@ -48,6 +48,22 @@ export function fakeAdapter(reply: FakeReply | ((call: number) => FakeReply)): F
   return Object.assign(adapter, { calls });
 }
 
+/**
+ * A fake server with several routes: `reply` sees the request (path under `/api/v1`, parameters)
+ * and says what to answer.
+ */
+export function routedAdapter(
+  reply: (request: { url: string; params: Record<string, unknown> }) => FakeReply,
+): FakeAdapter {
+  const calls: InternalAxiosRequestConfig[] = [];
+  const adapter: AxiosAdapter = (config) => {
+    calls.push(config);
+    const current = reply({ url: config.url ?? '', params: config.params ?? {} });
+    return fakeAdapter(current)(config);
+  };
+  return Object.assign(adapter, { calls });
+}
+
 /** A phone clock that returns the given instants one after the other (send time, receive time). */
 export function sequenceClock(...values: number[]): () => number {
   let index = 0;

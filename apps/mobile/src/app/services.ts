@@ -11,6 +11,7 @@ import { getFirebaseIdToken, signOutEverywhere } from '../auth/firebase';
 import { i18next } from '../i18n';
 import {
   attachPersistence,
+  attachRecentSearches,
   clockOffsetMeasured,
   createAppStore,
   sessionEnded,
@@ -41,7 +42,9 @@ export type AppServicesOptions = {
 export function createAppServices(options: AppServicesOptions = {}) {
   const store = createAppStore();
   // Reads the persisted state now (the splash waits for `device.hydrated`) and saves later changes.
-  attachPersistence(store, options.storage ?? createAsyncStorage('medikart'));
+  const storage = options.storage ?? createAsyncStorage('medikart');
+  attachPersistence(store, storage);
+  attachRecentSearches(store, storage);
   const clock = createClock(() => store.getState().clock.offsetMs, options.systemNowMs);
   const client = createApiClient({
     baseUrl: options.baseUrl ?? resolveApiBaseUrl(),

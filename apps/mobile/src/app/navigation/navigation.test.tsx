@@ -152,8 +152,7 @@ describe('screens of the tree', () => {
   test('screens above the tabs open with typed params and show their translated title', async () => {
     const renderer = await render('signedIn');
     const cases = [
-      ['Search', undefined, 'search'],
-      ['Doctors', { symptomId: 's1' }, 'doctors'],
+      ['Doctors', { symptomCode: 'FEVER' }, 'doctors'],
       ['DoctorProfile', { doctorId: 'd1' }, 'doctorProfile'],
       ['BookingStep1', { doctorId: 'd1' }, 'booking1'],
       ['BookingStep2', { doctorId: 'd1' }, 'booking2'],
@@ -171,6 +170,19 @@ describe('screens of the tree', () => {
       });
       expect(currentRoute()).toBe('Home');
     }
+  });
+
+  test('the search screen opens above the tabs and goes back', async () => {
+    const renderer = await render('signedIn');
+    await act(async () => {
+      navigationRef.navigate('App', { screen: 'Search' });
+    });
+    expect(currentRoute()).toBe('Search');
+    expect(text(renderer)).toContain(fr.catalog.typeToSearch);
+    await act(async () => {
+      navigationRef.goBack();
+    });
+    expect(currentRoute()).toBe('Home');
   });
 
   test('the voice call cannot be left by going back', async () => {

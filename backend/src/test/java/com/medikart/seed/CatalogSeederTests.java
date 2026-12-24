@@ -59,15 +59,22 @@ class CatalogSeederTests {
 
     @Test
     void loadedTheCatalogAtStartup() {
-        assertThat(specialties.count()).isEqualTo(10);
-        assertThat(symptoms.count()).isEqualTo(4);
         assertThat(clinics.count()).isEqualTo(5);
         assertThat(users.count()).isEqualTo(15);
         assertThat(doctors.count()).isEqualTo(15);
     }
 
     @Test
-    void usesTheSpecialtiesAndSymptomsOfTheErd() {
+    void createsNoReferenceData() {
+        // Specialties and symptoms belong to the migration _0007: the seed has none of its own.
+        assertThat(specialties.findAll()).noneSatisfy(s -> assertThat(s.id()).startsWith("5eed"));
+        assertThat(symptoms.findAll()).noneSatisfy(s -> assertThat(s.id()).startsWith("5eed"));
+        assertThat(specialties.count()).isEqualTo(10);
+        assertThat(symptoms.count()).isEqualTo(4);
+    }
+
+    @Test
+    void usesTheReferenceDataOfTheMigration() {
         assertThat(specialties.findAll())
                 .extracting(Specialty::code)
                 .containsExactlyInAnyOrder(
@@ -114,7 +121,7 @@ class CatalogSeederTests {
         SeedReport report = seeder.seed();
 
         assertThat(report.created()).isZero();
-        assertThat(report.skipped()).isEqualTo(10 + 4 + 5 + 15 + 15);
+        assertThat(report.skipped()).isEqualTo(5 + 15 + 15);
         assertThat(doctors.count()).isEqualTo(15);
         assertThat(users.count()).isEqualTo(15);
     }

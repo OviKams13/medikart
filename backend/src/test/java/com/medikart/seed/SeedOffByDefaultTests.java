@@ -3,8 +3,8 @@ package com.medikart.seed;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.medikart.TestcontainersConfiguration;
+import com.medikart.clinic.ClinicRepository;
 import com.medikart.doctor.DoctorRepository;
-import com.medikart.reference.SpecialtyRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -12,7 +12,7 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.env.Environment;
 
-/** Without the property, the seed does not exist: nothing is loaded, and nothing can be called. */
+/** Without the property, the seed does not exist: no clinic or doctor is loaded, and nothing can be called. */
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
 class SeedOffByDefaultTests {
@@ -24,7 +24,7 @@ class SeedOffByDefaultTests {
     private Environment environment;
 
     @Autowired
-    private SpecialtyRepository specialties;
+    private ClinicRepository clinics;
 
     @Autowired
     private DoctorRepository doctors;
@@ -41,7 +41,7 @@ class SeedOffByDefaultTests {
 
     @Test
     void nothingWasLoaded() {
-        assertThat(specialties.count()).isZero();
+        assertThat(clinics.count()).isZero();
         assertThat(doctors.count()).isZero();
     }
 }

@@ -36,7 +36,8 @@ class CatalogMigrationsTests {
                 "specialties-and-symptoms-collections",
                 "clinics-collection",
                 "doctors-collection",
-                "catalog-indexes")) {
+                "catalog-indexes",
+                "reference-data")) {
             List<Document> entries = mongoTemplate.find(
                     Query.query(Criteria.where("changeId").is(changeId)), Document.class, "flamingockAuditLog");
 
@@ -117,6 +118,7 @@ class CatalogMigrationsTests {
         new _0004__ClinicsCollection().apply(database());
         new _0005__DoctorsCollection().apply(database());
         new _0006__CatalogIndexes().apply(database());
+        new _0007__ReferenceData().apply(database());
 
         assertThat(allIndexes()).isEqualTo(before);
     }
@@ -131,6 +133,9 @@ class CatalogMigrationsTests {
             assertThat(indexesByName("symptoms").keySet()).containsExactlyInAnyOrder("_id_", "code_unique");
 
             new _0005__DoctorsCollection().rollback(database());
+            // the reference documents of _0007 would keep their collections: empty them first
+            mongoTemplate.getCollection("specialties").deleteMany(new Document());
+            mongoTemplate.getCollection("symptoms").deleteMany(new Document());
             new _0003__SpecialtiesAndSymptomsCollections().rollback(database());
             new _0004__ClinicsCollection().rollback(database());
             // empty collections are dropped by their own change: nothing is lost
@@ -141,6 +146,7 @@ class CatalogMigrationsTests {
             new _0004__ClinicsCollection().apply(database());
             new _0005__DoctorsCollection().apply(database());
             new _0006__CatalogIndexes().apply(database());
+            new _0007__ReferenceData().apply(database());
         }
         assertThat(allIndexes()).isEqualTo(before);
     }
@@ -155,6 +161,70 @@ class CatalogMigrationsTests {
         } finally {
             mongoTemplate.getCollection("clinics").deleteMany(new Document("name", "Rollback guard"));
         }
+    }
+
+    @Test
+    void referenceDataIsTheInitialSeedOfTheErd() {
+        assertThat(codesInOrder("specialties"))
+                .containsExactly(
+                        "GENERAL_MEDICINE",
+                        "PULMONOLOGY",
+                        "NEUROLOGY",
+                        "GASTROENTEROLOGY",
+                        "DERMATOLOGY",
+                        "PEDIATRICS",
+                        "GYNECOLOGY",
+                        "CARDIOLOGY",
+                        "DENTISTRY",
+                        "OPHTHALMOLOGY");
+        assertThat(codesInOrder("symptoms")).containsExactly("FEVER", "COUGH", "HEADACHE", "NAUSEA");
+        assertThat(one("symptoms", "COUGH").getList("specialtyCodes", String.class))
+                .containsExactly("GENERAL_MEDICINE", "PULMONOLOGY");
+        assertThat(one("symptoms", "NAUSEA").getList("specialtyCodes", String.class))
+                .containsExactly("GENERAL_MEDICINE", "GASTROENTEROLOGY");
+        // the emojis of the reference images
+        assertThat(List.of("FEVER", "COUGH", "HEADACHE", "NAUSEA"))
+                .extracting(code -> one("symptoms", code).getString("emoji"))
+                .containsExactly("😣", "😷", "🤕", "🤢");
+        assertThat(one("specialties", "PULMONOLOGY").getString("icon")).isEqualTo("lungs");
+        assertThat(one("specialties", "PEDIATRICS").get("label"))
+                .isEqualTo(new Document("fr", "Pédiatrie").append("en", "Pediatrics"));
+    }
+
+    @Test
+    void referenceDataNeverOverwritesAndNeverDuplicates() {
+        mongoTemplate
+                .getCollection("symptoms")
+                .updateOne(new Document("code", "FEVER"), new Document("$set", new Document("emoji", "x")));
+        try {
+            new _0007__ReferenceData().apply(database());
+            new _0007__ReferenceData().rollback(database());
+
+            assertThat(one("symptoms", "FEVER").getString("emoji")).isEqualTo("x");
+            assertThat(mongoTemplate.getCollection("symptoms").countDocuments()).isEqualTo(4);
+            assertThat(mongoTemplate.getCollection("specialties").countDocuments())
+                    .isEqualTo(10);
+        } finally {
+            mongoTemplate
+                    .getCollection("symptoms")
+                    .updateOne(new Document("code", "FEVER"), new Document("$set", new Document("emoji", "😣")));
+        }
+    }
+
+    private List<String> codesInOrder(String collection) {
+        return mongoTemplate
+                .getCollection(collection)
+                .find()
+                .sort(new Document("sortOrder", 1))
+                .map(document -> document.getString("code"))
+                .into(new ArrayList<>());
+    }
+
+    private Document one(String collection, String code) {
+        return mongoTemplate
+                .getCollection(collection)
+                .find(new Document("code", code))
+                .first();
     }
 
     private Map<String, Map<String, Document>> allIndexes() {
