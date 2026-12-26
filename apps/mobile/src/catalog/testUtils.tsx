@@ -1,4 +1,5 @@
 import type {
+  DoctorProfileResponse,
   DoctorSummaryResponse,
   PageResponseDoctorSummaryResponse,
   SymptomResponse,
@@ -22,6 +23,28 @@ export function doctor(
     ratingAvg: null,
     reviewsCount: 0,
     fee: { amount: 20, currency: 'USD' },
+    ...over,
+  };
+}
+
+export function profile(
+  id: string,
+  over: Partial<DoctorProfileResponse> = {},
+): DoctorProfileResponse {
+  return {
+    id,
+    fullName: `Name ${id}`,
+    specialty: { code: 'PEDIATRICS', label: 'Pédiatrie' },
+    clinic: { id: 'c1', name: 'Clinique Test' },
+    photoUrl: null,
+    about: `About ${id}`,
+    yearsExperience: 5,
+    fee: { amount: 20, currency: 'USD' },
+    timezone: 'Africa/Lubumbashi',
+    slotDurationMin: 30,
+    patientsCount: 0,
+    ratingAvg: null,
+    reviewsCount: 0,
     ...over,
   };
 }

@@ -280,7 +280,7 @@ export interface components {
             id: string;
             fullName: string;
             specialty: components["schemas"]["SpecialtyRef"];
-            clinic?: components["schemas"]["ClinicResponse"];
+            clinic?: components["schemas"]["ClinicResponse"] | null;
             photoUrl?: string | null;
             about?: string | null;
             /** Format: int32 */

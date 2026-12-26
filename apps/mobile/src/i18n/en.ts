@@ -64,6 +64,25 @@ export const en = {
     recentItem: 'Search again for {{query}}',
     loadingMore: 'Loading more doctors',
   },
+  // 6.13 and 6.14: provisional wording, to be reviewed by Bebe.
+  doctorProfile: {
+    patients: 'Patients',
+    experience: 'Years of exp.',
+    rating: 'Rating',
+    reviews: 'Reviews',
+    stat: '{{label}}: {{value}}',
+    notProvided: 'not provided',
+    about: 'About',
+    readMore: 'Read more',
+    showLess: 'Show less',
+    fee: 'Consultation fee',
+    photoLabel: 'Photo of {{name}}',
+    book: 'Book appointment',
+  },
+  emergency: {
+    notice:
+      'Medikart does not replace emergency services. In an emergency, contact emergency services.',
+  },
   update: {
     title: 'Please update Medikart',
     message:

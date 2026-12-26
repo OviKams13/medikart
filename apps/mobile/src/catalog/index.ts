@@ -6,4 +6,4 @@
 export { HomeScreen } from './HomeScreen';
 export { SearchScreen } from './SearchScreen';
 export { DoctorsScreen } from './DoctorsScreen';
-export { DoctorProfileScreen } from './screens';
+export { DoctorProfileScreen } from './DoctorProfileScreen';
