@@ -12,6 +12,7 @@ import { useTranslation } from '../i18n';
 import { useTheme } from '../theme';
 import { useMyAccount, useTopDoctors } from './api';
 import { DoctorCard } from './DoctorCard';
+import { EmergencyNotice } from './EmergencyNotice';
 import { StateMessage } from './StateMessage';
 import { SymptomChips } from './SymptomChips';
 
@@ -21,8 +22,8 @@ export type HomeScreenProps = CompositeScreenProps<
 >;
 
 /**
- * Home (EF-08): greeting, search, symptom chips and the Top Doctors row. The next-appointment card
- * (8.11), the bell badge (10.10) and the emergency notice (6.14) come with their points.
+ * Home (EF-08): greeting, search, symptom chips, the Top Doctors row and the emergency notice (6.14).
+ * The next-appointment card (8.11) and the bell badge (10.10) come with their points.
  */
 export function HomeScreen({ navigation }: HomeScreenProps) {
   const theme = useTheme();
@@ -142,6 +143,10 @@ export function HomeScreen({ navigation }: HomeScreenProps) {
             contentContainerStyle={{ gap: theme.spacing.md, paddingHorizontal: theme.spacing.lg }}
           />
         )}
+
+        <View style={{ paddingHorizontal: theme.spacing.lg }}>
+          <EmergencyNotice />
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
