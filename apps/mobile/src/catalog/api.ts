@@ -1,4 +1,8 @@
-import type { DoctorSummaryResponse, PageResponseDoctorSummaryResponse } from '@medikart/shared';
+import type {
+  DoctorProfileResponse,
+  DoctorSummaryResponse,
+  PageResponseDoctorSummaryResponse,
+} from '@medikart/shared';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { fetchMyAccount } from '../auth';
 import { useApiClient, type ApiClient, type RequestOptions } from '../api';
@@ -78,6 +82,24 @@ export function useTopDoctors(symptomCode: string | null) {
         params: { symptom: symptomCode ?? undefined, size: TOP_DOCTORS_SIZE },
         signal,
       }),
+  });
+}
+
+/** One doctor's profile (EF-12). The server answers 404 for a doctor who is no longer listed. */
+export function useDoctorProfile(doctorId: string) {
+  const client = useApiClient();
+  const locale = useLocale();
+  return useQuery({
+    queryKey: ['doctors', 'profile', locale, doctorId],
+    queryFn: async ({ signal }) => {
+      const data = await client.get<DoctorProfileResponse>(
+        `/doctors/${encodeURIComponent(doctorId)}`,
+        { signal },
+      );
+      // An unexpected body is an error with a retry, not a crash.
+      if (!data?.specialty || !data.fee) throw new Error('Unexpected doctor profile');
+      return data;
+    },
   });
 }
 

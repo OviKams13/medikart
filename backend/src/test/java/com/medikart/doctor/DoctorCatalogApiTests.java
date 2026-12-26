@@ -237,6 +237,29 @@ class DoctorCatalogApiTests extends FirebaseApiTest {
         }
     }
 
+    @Test
+    void aProfileWithoutAnActiveClinicSendsNull() throws Exception {
+        Doctor saved = add("Lonely Doctor", "PEDIATRICS", 3, null);
+        Clinic clinic = clinics.findById(clinicId).orElseThrow();
+        clinics.save(new Clinic(
+                clinic.id(),
+                clinic.name(),
+                clinic.address(),
+                clinic.phone(),
+                clinic.timezone(),
+                false,
+                clinic.createdAt(),
+                clinic.updatedAt()));
+
+        String body = call("/api/v1/doctors/" + saved.id())
+                .andReturn()
+                .getResponse()
+                .getContentAsString(StandardCharsets.UTF_8);
+
+        // The key is there and its value is null: what the generated client type now says.
+        assertThat(body).contains("\"clinic\":null");
+    }
+
     // ---- access --------------------------------------------------------------------------------
 
     @ParameterizedTest
@@ -260,6 +283,10 @@ class DoctorCatalogApiTests extends FirebaseApiTest {
     @Test
     void theDoctorRoutesAreInTheOpenApiDocument() throws Exception {
         mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(jsonPath("$.components.schemas.DoctorProfileResponse.properties.clinic.oneOf[0].$ref")
+                        .value("#/components/schemas/ClinicResponse"))
+                .andExpect(jsonPath("$.components.schemas.DoctorProfileResponse.properties.clinic.oneOf[1].type")
+                        .value("null"))
                 .andExpect(jsonPath("$.paths['/api/v1/doctors'].get").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/doctors/search'].get.responses['422']")
                         .exists())

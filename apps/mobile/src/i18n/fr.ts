@@ -59,6 +59,25 @@ export const fr: Translation = {
     recentItem: 'Relancer la recherche {{query}}',
     loadingMore: 'Chargement d’autres médecins',
   },
+  // 6.13 and 6.14: provisional wording, to be reviewed by Bebe.
+  doctorProfile: {
+    patients: 'Patients',
+    experience: 'Ans d’exp.',
+    rating: 'Note',
+    reviews: 'Avis',
+    stat: '{{label}} : {{value}}',
+    notProvided: 'non renseigné',
+    about: 'Présentation',
+    readMore: 'Lire la suite',
+    showLess: 'Réduire',
+    fee: 'Tarif de consultation',
+    photoLabel: 'Photo de {{name}}',
+    book: 'Prendre rendez-vous',
+  },
+  emergency: {
+    notice:
+      'Medikart ne remplace pas les services d’urgence. En cas d’urgence, contactez les services d’urgence.',
+  },
   update: {
     title: 'Mettez Medikart à jour',
     message:
