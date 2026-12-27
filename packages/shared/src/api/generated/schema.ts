@@ -129,6 +129,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/doctors/{id}/slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Free slots of one day
+         * @description date is a civil day in the doctor's timezone (yyyy-MM-dd). Slots are instants in UTC. A date outside the booking window has no slot.
+         */
+        get: operations["slots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/doctors/{id}/available-days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Days with a free slot
+         * @description Civil days in the doctor's timezone with at least one free slot, between 30 minutes and 14 days from now (server clock).
+         */
+        get: operations["availableDays"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/doctors/search": {
         parameters: {
             query?: never;
@@ -296,6 +336,22 @@ export interface components {
             /** Format: int32 */
             reviewsCount: number;
         };
+        Slot: {
+            /** Format: date-time */
+            startAt: string;
+            /** Format: date-time */
+            endAt: string;
+        };
+        SlotsResponse: {
+            /** Format: date */
+            date: string;
+            timezone: string;
+            slots: components["schemas"]["Slot"][];
+        };
+        AvailableDaysResponse: {
+            timezone: string;
+            days: string[];
+        };
         AppConfigResponse: {
             minimumVersion?: string;
             legalLinks?: components["schemas"]["LegalLinks"];
@@ -333,6 +389,9 @@ export type PageResponseDoctorSummaryResponse = components['schemas']['PageRespo
 export type SpecialtyRef = components['schemas']['SpecialtyRef'];
 export type ClinicResponse = components['schemas']['ClinicResponse'];
 export type DoctorProfileResponse = components['schemas']['DoctorProfileResponse'];
+export type Slot = components['schemas']['Slot'];
+export type SlotsResponse = components['schemas']['SlotsResponse'];
+export type AvailableDaysResponse = components['schemas']['AvailableDaysResponse'];
 export type AppConfigResponse = components['schemas']['AppConfigResponse'];
 export type LegalLinks = components['schemas']['LegalLinks'];
 export type Support = components['schemas']['Support'];
@@ -591,6 +650,79 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["DoctorProfileResponse"];
+                };
+            };
+            /** @description Unknown or unlisted doctor (NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    slots: {
+        parameters: {
+            query: {
+                date: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The free slots, possibly none */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SlotsResponse"];
+                };
+            };
+            /** @description Missing or unreadable date (MALFORMED_REQUEST) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unknown or unlisted doctor (NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    availableDays: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The days */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AvailableDaysResponse"];
                 };
             };
             /** @description Unknown or unlisted doctor (NOT_FOUND) */

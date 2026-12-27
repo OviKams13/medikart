@@ -81,10 +81,14 @@ class DoctorCatalogService {
     }
 
     /** A doctor who is not listed does not exist for a patient: 404, like an unknown id. */
-    DoctorProfileResponse profile(String id, ApiLanguage language) {
-        Doctor doctor = (ObjectId.isValid(id) ? doctors.findById(id) : Optional.<Doctor>empty())
+    Doctor listedDoctor(String id) {
+        return (ObjectId.isValid(id) ? doctors.findById(id) : Optional.<Doctor>empty())
                 .filter(Doctor::isListed)
                 .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Doctor not found"));
+    }
+
+    DoctorProfileResponse profile(String id, ApiLanguage language) {
+        Doctor doctor = listedDoctor(id);
         Clinic clinic = doctor.clinicId() == null
                 ? null
                 : clinics.findById(doctor.clinicId()).filter(Clinic::isActive).orElse(null);
