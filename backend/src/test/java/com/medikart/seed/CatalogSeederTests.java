@@ -15,6 +15,7 @@ import com.medikart.reference.SymptomRepository;
 import com.medikart.user.User;
 import com.medikart.user.UserRepository;
 import com.medikart.user.UserRole;
+import java.time.Duration;
 import java.util.List;
 import java.util.Set;
 import org.bson.Document;
@@ -60,8 +61,8 @@ class CatalogSeederTests {
     @Test
     void loadedTheCatalogAtStartup() {
         assertThat(clinics.count()).isEqualTo(5);
-        assertThat(users.count()).isEqualTo(15);
-        assertThat(doctors.count()).isEqualTo(15);
+        assertThat(users.count()).isEqualTo(16);
+        assertThat(doctors.count()).isEqualTo(16);
     }
 
     @Test
@@ -121,9 +122,9 @@ class CatalogSeederTests {
         SeedReport report = seeder.seed();
 
         assertThat(report.created()).isZero();
-        assertThat(report.skipped()).isEqualTo(5 + 15 + 15);
-        assertThat(doctors.count()).isEqualTo(15);
-        assertThat(users.count()).isEqualTo(15);
+        assertThat(report.skipped()).isEqualTo(5 + 16 + 16);
+        assertThat(doctors.count()).isEqualTo(16);
+        assertThat(users.count()).isEqualTo(16);
     }
 
     @Test
@@ -199,7 +200,7 @@ class CatalogSeederTests {
     }
 
     @Test
-    void onlyVerifiedActiveDoctorsAreListed() {
+    void onlyVerifiedActiveDoctorsWithAScheduleAreListed() {
         List<Doctor> listed =
                 doctors.findAll().stream().filter(Doctor::isListed).toList();
 
@@ -212,6 +213,29 @@ class CatalogSeederTests {
                 .get()
                 .extracting(Doctor::isListed)
                 .isEqualTo(false);
+        // verified and active, hidden only for want of a schedule
+        assertThat(doctors.findById(SeedIds.doctor(16))).get().satisfies(doctor -> {
+            assertThat(doctor.isVerified()).isTrue();
+            assertThat(doctor.isActive()).isTrue();
+            assertThat(doctor.weeklySchedule()).isEmpty();
+            assertThat(doctor.isListed()).isFalse();
+        });
+    }
+
+    @Test
+    void everyOtherDoctorHasAScheduleThatFitsItsSlotDuration() {
+        for (Doctor doctor : doctors.findAll()) {
+            if (doctor.id().equals(SeedIds.doctor(16))) {
+                continue;
+            }
+            assertThat(doctor.weeklySchedule())
+                    .as(doctor.fullName())
+                    .isNotEmpty()
+                    .allSatisfy(range -> assertThat(
+                                    Duration.between(range.from(), range.to()).toMinutes()
+                                            % doctor.slotDurationMin().minutes())
+                            .isZero());
+        }
     }
 
     @Test
