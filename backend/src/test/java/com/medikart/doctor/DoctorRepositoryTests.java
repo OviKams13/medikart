@@ -11,6 +11,8 @@ import com.medikart.reference.SpecialtyRepository;
 import com.medikart.reference.Symptom;
 import com.medikart.reference.SymptomRepository;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.Date;
 import java.util.List;
 import org.bson.Document;
@@ -106,6 +108,8 @@ class DoctorRepositoryTests {
                 new Money(10, Currency.USD),
                 "Africa/Lubumbashi",
                 SlotDuration.MIN_30,
+                List.of(),
+                List.of(),
                 0,
                 null,
                 0,
@@ -142,6 +146,8 @@ class DoctorRepositoryTests {
                 saved.fee(),
                 saved.timezone(),
                 saved.slotDurationMin(),
+                saved.weeklySchedule(),
+                saved.exceptions(),
                 0,
                 null,
                 0,
@@ -163,13 +169,60 @@ class DoctorRepositoryTests {
     }
 
     @Test
-    void isListedIsVerifiedAndActive() {
+    void isListedIsVerifiedAndActiveWithAWeeklyRange() {
         assertThat(doctors.insert(doctor("A One", "PEDIATRICS", true, true)).isListed())
                 .isTrue();
         assertThat(doctors.insert(doctor("B Two", "PEDIATRICS", false, true)).isListed())
                 .isFalse();
         assertThat(doctors.insert(doctor("C Three", "PEDIATRICS", true, false)).isListed())
                 .isFalse();
+        assertThat(doctors.insert(doctor("D Four", "PEDIATRICS", true, true).withSchedule(List.of(), List.of()))
+                        .isListed())
+                .isFalse();
+    }
+
+    @Test
+    void hidesADoctorWhoLosesTheLastRangeAndShowsThemAgain() {
+        Doctor saved = doctors.insert(doctor("A One", "PEDIATRICS", true, true));
+
+        Doctor emptied = doctors.save(saved.withSchedule(List.of(), List.of()));
+        assertThat(emptied.isListed()).isFalse();
+
+        assertThat(doctors.save(emptied.withSchedule(saved.weeklySchedule(), List.of()))
+                        .isListed())
+                .isTrue();
+    }
+
+    @Test
+    void storesTheScheduleAndTheExceptionsAsCivilStrings() {
+        ScheduleException leave = ScheduleException.partOfDay(
+                "0b6f1c1e-3a51-4e59-9d3c-1f0a5b7e2c11",
+                LocalDate.of(2027, 1, 4),
+                LocalTime.of(9, 0),
+                LocalTime.of(10, 30),
+                "Formation");
+        Doctor saved = doctors.insert(doctor("A One", "PEDIATRICS", true, true)
+                .withSchedule(
+                        List.of(new ScheduleRange(ScheduleDay.MON, LocalTime.of(9, 0), LocalTime.of(12, 0))),
+                        List.of(leave)));
+
+        Document stored = raw(saved);
+
+        assertThat(stored.getList("weeklySchedule", Document.class))
+                .containsExactly(
+                        new Document("dayOfWeek", "MON").append("from", "09:00").append("to", "12:00"));
+        // "id", not "_id" (ERD E9)
+        assertThat(stored.getList("exceptions", Document.class))
+                .containsExactly(new Document("id", leave.exceptionId())
+                        .append("date", "2027-01-04")
+                        .append("allDay", false)
+                        .append("from", "09:00")
+                        .append("to", "10:30")
+                        .append("reason", "Formation"));
+        assertThat(doctors.findById(saved.id()))
+                .get()
+                .extracting(Doctor::exceptions)
+                .isEqualTo(List.of(leave));
     }
 
     @Test
@@ -210,14 +263,15 @@ class DoctorRepositoryTests {
         assertThat(stored.get("reviewsCount")).isEqualTo(0);
         assertThat(stored.get("isVerified")).isEqualTo(true);
         assertThat(stored.get("isActive")).isEqualTo(true);
-        assertThat(stored.get("isListed")).isEqualTo(true);
+        assertThat(stored.get("isListed")).isEqualTo(false);
         assertThat(stored.get("invitedAt")).isEqualTo(Date.from(INVITED));
         assertThat(stored.get("createdAt")).isInstanceOf(Date.class);
         assertThat(stored.get("updatedAt")).isInstanceOf(Date.class);
         // null = absent: "New" doctor, no photo, never logged in
         assertThat(stored).doesNotContainKeys("ratingAvg", "photoUrl", "firstLoginAt");
-        // schedules belong to batch 3
-        assertThat(stored).doesNotContainKeys("weeklySchedule", "exceptions");
+        // no schedule yet: empty arrays, and therefore hidden
+        assertThat(stored.getList("weeklySchedule", Document.class)).isEmpty();
+        assertThat(stored.getList("exceptions", Document.class)).isEmpty();
     }
 
     @Test
@@ -305,19 +359,22 @@ class DoctorRepositoryTests {
 
     private Doctor doctor(String name, String specialty, boolean verified, boolean active) {
         return Doctor.create(
-                new ObjectId().toHexString(),
-                null,
-                specialty,
-                name,
-                null,
-                null,
-                null,
-                new Money(20, Currency.USD),
-                "Africa/Lubumbashi",
-                SlotDuration.MIN_30,
-                verified,
-                active,
-                INVITED);
+                        new ObjectId().toHexString(),
+                        null,
+                        specialty,
+                        name,
+                        null,
+                        null,
+                        null,
+                        new Money(20, Currency.USD),
+                        "Africa/Lubumbashi",
+                        SlotDuration.MIN_30,
+                        verified,
+                        active,
+                        INVITED)
+                .withSchedule(
+                        List.of(new ScheduleRange(ScheduleDay.MON, LocalTime.of(9, 0), LocalTime.of(12, 0))),
+                        List.of());
     }
 
     private Document raw(Doctor doctor) {

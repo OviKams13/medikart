@@ -13,6 +13,7 @@ import com.medikart.testsupport.FirebaseApiTest;
 import com.medikart.testsupport.TestClock;
 import com.medikart.user.UserRole;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalTime;
 import java.util.List;
 import org.bson.types.ObjectId;
 import org.junit.jupiter.api.AfterEach;
@@ -334,6 +335,8 @@ class DoctorCatalogApiTests extends FirebaseApiTest {
                 saved.fee(),
                 saved.timezone(),
                 saved.slotDurationMin(),
+                saved.weeklySchedule(),
+                saved.exceptions(),
                 saved.patientsCount(),
                 rating,
                 1,
@@ -349,18 +352,21 @@ class DoctorCatalogApiTests extends FirebaseApiTest {
 
     private Doctor doctor(String name, String specialty, int years, boolean verified, boolean active) {
         return Doctor.create(
-                new ObjectId().toHexString(),
-                clinicId,
-                specialty,
-                name,
-                null,
-                "About " + name,
-                years,
-                new Money(20, Currency.USD),
-                Clinic.DEFAULT_TIMEZONE,
-                SlotDuration.MIN_30,
-                verified,
-                active,
-                TestClock.START);
+                        new ObjectId().toHexString(),
+                        clinicId,
+                        specialty,
+                        name,
+                        null,
+                        "About " + name,
+                        years,
+                        new Money(20, Currency.USD),
+                        Clinic.DEFAULT_TIMEZONE,
+                        SlotDuration.MIN_30,
+                        verified,
+                        active,
+                        TestClock.START)
+                .withSchedule(
+                        List.of(new ScheduleRange(ScheduleDay.MON, LocalTime.of(9, 0), LocalTime.of(12, 0))),
+                        List.of());
     }
 }

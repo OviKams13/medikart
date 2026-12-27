@@ -23,9 +23,9 @@ import org.springframework.stereotype.Component;
  * <ul>
  *   <li>{@code searchName}, {@code searchKeywords}: {@link DoctorSearchFields}, from the name, the
  *       specialty and the symptoms related to it (French and English, no accents, no case);
- *   <li>{@code isListed}: {@code isVerified AND isActive}. <b>Temporary</b>: the ERD adds "AND at
- *       least one weekly time range", but schedules only exist from batch 3. That term is added
- *       by the migration of batch 3 (decision of Bebe, 2026-12-22);
+ *   <li>{@code isListed}: {@code isVerified AND isActive AND at least one weekly time range} (ERD
+ *       D1.6-06, restored at batch 3; the doctors stored before are recomputed by {@code
+ *       _0009});
  *   <li>{@code updatedAt}: now; {@code createdAt}: now if missing (server clock).
  * </ul>
  *
@@ -73,13 +73,17 @@ class DoctorComputedFields implements BeforeConvertCallback<Doctor> {
                 doctor.fee(),
                 doctor.timezone(),
                 doctor.slotDurationMin(),
+                doctor.weeklySchedule(),
+                doctor.exceptions(),
                 doctor.patientsCount(),
                 doctor.ratingAvg(),
                 doctor.reviewsCount(),
                 fields.searchKeywords(),
                 doctor.isVerified(),
                 doctor.isActive(),
-                doctor.isVerified() && doctor.isActive(),
+                doctor.isVerified()
+                        && doctor.isActive()
+                        && !doctor.weeklySchedule().isEmpty(),
                 doctor.invitedAt(),
                 doctor.firstLoginAt(),
                 doctor.createdAt() == null ? now : doctor.createdAt(),

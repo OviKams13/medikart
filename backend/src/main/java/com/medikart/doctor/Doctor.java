@@ -8,9 +8,8 @@ import org.springframework.data.mongodb.core.mapping.Field;
 import org.springframework.data.mongodb.core.mapping.FieldType;
 
 /**
- * Professional profile of a doctor (ERD E7, collection {@code doctors}), without the weekly
- * schedule and the exceptions (E8 and E9 arrive with batch 3). Indexes come from the migrations
- * {@code _0005} and {@code _0006}.
+ * Professional profile of a doctor (ERD E7, collection {@code doctors}), with the weekly schedule
+ * (E8) and the exceptions (E9). Indexes come from the migrations {@code _0005} and {@code _0006}.
  *
  * <p>Five fields are <b>computed by the backend on every write</b> and never taken from a client
  * (ERD RI-22): {@code searchName}, {@code searchKeywords}, {@code isListed}, {@code updatedAt},
@@ -30,6 +29,8 @@ import org.springframework.data.mongodb.core.mapping.FieldType;
  * @param fee consultation fee
  * @param timezone IANA timezone, reference of the schedule
  * @param slotDurationMin slot duration, default 30
+ * @param weeklySchedule weekly time ranges, empty until the doctor defines them
+ * @param exceptions leave and one-off unavailability
  * @param patientsCount distinct patients with a completed appointment (system)
  * @param ratingAvg 1–5, {@code null} while there is no rating (shown as "New") (system)
  * @param reviewsCount number of ratings received (system)
@@ -56,6 +57,8 @@ public record Doctor(
         Money fee,
         String timezone,
         SlotDuration slotDurationMin,
+        List<ScheduleRange> weeklySchedule,
+        List<ScheduleException> exceptions,
         int patientsCount,
         Double ratingAvg,
         int reviewsCount,
@@ -72,12 +75,15 @@ public record Doctor(
 
     public Doctor {
         slotDurationMin = slotDurationMin == null ? SlotDuration.DEFAULT : slotDurationMin;
+        weeklySchedule = weeklySchedule == null ? List.of() : List.copyOf(weeklySchedule);
+        exceptions = exceptions == null ? List.of() : List.copyOf(exceptions);
         searchKeywords = searchKeywords == null ? List.of() : List.copyOf(searchKeywords);
     }
 
     /**
      * A new doctor from the fields an administrator may set (the input of RI-22). The computed
-     * fields start empty and are filled in when the document is saved.
+     * fields start empty and are filled in when the document is saved. The schedule belongs to the
+     * doctor, not to the administrator: see {@link #withSchedule}.
      */
     public static Doctor create(
             String userId,
@@ -106,6 +112,8 @@ public record Doctor(
                 fee,
                 timezone,
                 slotDurationMin,
+                List.of(),
+                List.of(),
                 0,
                 null,
                 0,
@@ -134,6 +142,38 @@ public record Doctor(
                 fee,
                 timezone,
                 slotDurationMin,
+                weeklySchedule,
+                exceptions,
+                patientsCount,
+                ratingAvg,
+                reviewsCount,
+                searchKeywords,
+                isVerified,
+                isActive,
+                isListed,
+                invitedAt,
+                firstLoginAt,
+                createdAt,
+                updatedAt);
+    }
+
+    /** The same doctor with this weekly schedule and these exceptions. */
+    public Doctor withSchedule(List<ScheduleRange> ranges, List<ScheduleException> leave) {
+        return new Doctor(
+                id,
+                userId,
+                clinicId,
+                specialtyCode,
+                fullName,
+                searchName,
+                photoUrl,
+                about,
+                yearsExperience,
+                fee,
+                timezone,
+                slotDurationMin,
+                ranges,
+                leave,
                 patientsCount,
                 ratingAvg,
                 reviewsCount,
