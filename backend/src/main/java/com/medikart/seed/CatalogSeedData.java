@@ -5,13 +5,17 @@ import com.medikart.clinic.Clinic;
 import com.medikart.doctor.Currency;
 import com.medikart.doctor.Doctor;
 import com.medikart.doctor.Money;
+import com.medikart.doctor.ScheduleDay;
+import com.medikart.doctor.ScheduleRange;
 import com.medikart.doctor.SlotDuration;
 import com.medikart.user.AuthProvider;
 import com.medikart.user.User;
 import com.medikart.user.UserLocale;
 import com.medikart.user.UserRole;
 import java.time.Instant;
+import java.time.LocalTime;
 import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * The seed content (plan 6.5). <b>Everything here is invented</b>, except the neighbourhoods and
@@ -23,7 +27,8 @@ import java.util.List;
  *   <li>clinic names are invented; an address is a neighbourhood only, never a street or a number;
  *   <li>no photo (the app shows initials), no phone number anywhere (the ERD allows none), and
  *       the only emails are {@code seed.doctorNN@medikart.example}: {@code .example} is a top-level
- *       domain reserved by RFC 2606 that can never be registered, so no mailbox can exist.
+ *       domain reserved by RFC 2606 that can never be registered, so no mailbox can exist;
+ *   <li>weekly schedules are invented. No leave: a fixed date would soon be in the past.
  * </ul>
  *
  * The specialties and symptoms the doctors refer to are not seed data: the migration {@code
@@ -58,7 +63,10 @@ final class CatalogSeedData {
                 clinic(5, "Centre Médical Alizé", "Quartier Kamalondo", now));
     }
 
-    /** 15 doctors: 13 visible, one waiting for verification and one deactivated. */
+    /**
+     * 16 doctors: 13 visible, one waiting for verification, one deactivated, and one verified and
+     * active but without any schedule (hidden by the rule of ERD D1.6-06).
+     */
     static List<SeedDoctor> doctors() {
         return List.of(
                 doctor(
@@ -225,7 +233,62 @@ final class CatalogSeedData {
                         SlotDuration.MIN_30,
                         true,
                         false,
-                        "Compte désactivé : ne doit pas apparaître dans l'application."));
+                        "Compte désactivé : ne doit pas apparaître dans l'application."),
+                doctor(
+                        16,
+                        "Gloria Mbuyi Kanku",
+                        "DERMATOLOGY",
+                        4,
+                        2,
+                        usd(25),
+                        SlotDuration.MIN_30,
+                        true,
+                        true,
+                        "Vérifiée et active mais sans horaire : ne doit pas apparaître dans l'application."));
+    }
+
+    /**
+     * The weekly schedule of a seeded doctor, empty for doctor 16. Every range lasts 3 hours, a
+     * multiple of every slot duration of the ERD. The hidden doctors 14 and 15 have one too, so
+     * that only their flag hides them.
+     */
+    static List<ScheduleRange> scheduleOf(int number) {
+        return switch (number) {
+            case 16 -> List.of();
+            // specialists with long slots: two full days and Saturday morning
+            case 5, 9 -> week(List.of(ScheduleDay.TUE, ScheduleDay.THU), "09:00", "14:00", ScheduleDay.SAT);
+            default ->
+                number % 2 == 0
+                        ? week(
+                                List.of(ScheduleDay.MON, ScheduleDay.WED, ScheduleDay.FRI),
+                                "08:00",
+                                "13:00",
+                                ScheduleDay.SAT)
+                        : week(
+                                List.of(
+                                        ScheduleDay.MON,
+                                        ScheduleDay.TUE,
+                                        ScheduleDay.WED,
+                                        ScheduleDay.THU,
+                                        ScheduleDay.FRI),
+                                "09:00",
+                                "14:00",
+                                null);
+        };
+    }
+
+    /** Morning and afternoon on each of {@code days}, plus one morning on {@code halfDay}. */
+    private static List<ScheduleRange> week(
+            List<ScheduleDay> days, String morning, String afternoon, ScheduleDay halfDay) {
+        Stream<ScheduleRange> full =
+                days.stream().flatMap(day -> Stream.of(threeHours(day, morning), threeHours(day, afternoon)));
+        Stream<ScheduleRange> half = halfDay == null ? Stream.empty() : Stream.of(threeHours(halfDay, morning));
+        return Stream.concat(full, half).toList();
+    }
+
+    private static ScheduleRange threeHours(ScheduleDay day, String from) {
+        LocalTime start = LocalTime.parse(from);
+        return new ScheduleRange(day, start, start.plusHours(3));
     }
 
     /** The placeholder account of a seeded doctor: nobody can sign in with it (see the explanations). */
@@ -266,7 +329,8 @@ final class CatalogSeedData {
                         doctor.verified(),
                         doctor.active(),
                         now)
-                .withId(SeedIds.doctor(doctor.number()));
+                .withId(SeedIds.doctor(doctor.number()))
+                .withSchedule(scheduleOf(doctor.number()), List.of());
     }
 
     private static Clinic clinic(int number, String name, String line, Instant now) {

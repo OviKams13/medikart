@@ -3,6 +3,7 @@
 export type {
   ApiError,
   AppConfigResponse,
+  AvailableDaysResponse,
   ClinicResponse,
   CreateUserRequest,
   DoctorProfileResponse,
@@ -13,6 +14,8 @@ export type {
   LegalLinks,
   Money,
   PageResponseDoctorSummaryResponse,
+  Slot,
+  SlotsResponse,
   SpecialtyRef,
   SpecialtyResponse,
   SymptomResponse,
